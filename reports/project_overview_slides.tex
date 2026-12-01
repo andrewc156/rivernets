@@ -35,14 +35,20 @@
 TDA Lab, Kennesaw State University}
 \date{November 2026}
 
-\logo{\includegraphics[height=0.55cm]{KSU_logo.png}}
+% KSU logo in the title bar (right), so slide content never covers it
+\setbeamertemplate{frametitle}{%
+  \nointerlineskip
+  \begin{beamercolorbox}[wd=\paperwidth,ht=3.2ex,dp=1.4ex,leftskip=0.3cm,rightskip=0.3cm]{frametitle}%
+    \usebeamerfont{frametitle}\insertframetitle\hfill
+    \raisebox{-0.3\height}{\includegraphics[height=0.55cm]{KSU_logo.png}}%
+  \end{beamercolorbox}}
+\titlegraphic{\includegraphics[height=1.1cm]{KSU_logo.png}}
 
 \begin{document}
 
 \frame{\titlepage}
 
-% ---------------------------------------------------------------
-\begin{frame}{The question in one slide}
+\begin{frame}{The question}
   \begin{columns}[T]
     \begin{column}{0.55\textwidth}
       \begin{itemize}
@@ -60,34 +66,15 @@ TDA Lab, Kennesaw State University}
       \begin{block}{Short answer}
         \small
         \begin{itemize}
-          \item \textbf{Yes for salinity and pH.} The graph is the only model that works there.
+          \item \textbf{Yes for salinity and pH.} The graph model is the only model that works there.
           \item \textbf{No for temperature and DO.} Season and time of day explain them.
           \item The gain comes from \textbf{nearby stations on the same river}.
-          \item The errors that remain come from \textbf{dams, natural brine, storms and diversions}.
-                Factory and data-centre counts do not explain them.
         \end{itemize}
       \end{block}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{What we did}
-  \begin{enumerate}
-    \item \textbf{Built a river graph} of the Colorado basin from 90\,m flow-direction data and
-          placed the 26 stations on it.
-    \item \textbf{Fitted a graph-Laplacian regression} that lets stations on the same river share
-          information.
-    \item \textbf{Benchmarked it} against six standard models by predicting each station without
-          ever seeing its data, and under harder splits.
-    \item \textbf{Tested new physically motivated features}: air temperature, oxygen saturation,
-          dam releases, runoff and others.
-    \item \textbf{Diagnosed the remaining error} by comparing it with an inventory of pollution
-          sources and other drivers upstream of each station.
-    \item \textbf{Proposed next steps} for the graph model.
-  \end{enumerate}
-\end{frame}
-
-% ===============================================================
 \section{Method}
 
 \begin{frame}{From river to graph}
@@ -152,8 +139,7 @@ TDA Lab, Kennesaw State University}
   \end{columns}
 \end{frame}
 
-% ===============================================================
-\section{Benchmark}
+\section{Results}
 
 \begin{frame}{Benchmark results (leave one station out)}
   \centering\small
@@ -253,89 +239,14 @@ TDA Lab, Kennesaw State University}
   \end{columns}
 \end{frame}
 
-% ===============================================================
-\section{What we tried next}
-
-\begin{frame}{Other ideas we tested}
-  \centering\footnotesize
-  \begin{tabular}{@{}p{0.36\textwidth} p{0.56\textwidth}@{}}
-    \toprule
-    Idea & Result \\
-    \midrule
-    Discharge as a predictor & No reliable change for the graph model; needing gauged rows drops pH to $-0.05$ \\
-    Dams as resistances, flow-directed covariance, REML & No gain; REML clearly worse for salinity and pH \\
-    Other Laplacians (confluence count, length powers, log target) & No gain; salinity $-0.034$ \\
-    Upstream geology and crop land & No gain; the smoothing already carries it \\
-    Longer history (2021--2026) & Water temp.\ $-0.02$ to $-0.05$; graph pH lead lost \\
-    Water-year indicator & Turbidity only: $+0.08$ for the graph model \\
-    MRMS upstream rainfall & Chosen in nearly every fold, but only $\approx+0.01$ for DO \\
-    Daymet rain at the station & Nothing reliable \\
-    \midrule
-    \textbf{Live neighbour readings} & \up{pH $0.117\to0.178$}, best pH so far (a nowcast, a different task) \\
-    \bottomrule
-  \end{tabular}
-\end{frame}
-
-\begin{frame}{Six new-feature experiments}
-  \centering\scriptsize
-  \begin{tabular}{l l rr r c c}
-    \toprule
-    Experiment & Target & Without & With & $\Delta R^2$ & 95\% interval & Better/worse \\
-    \midrule
-    DO saturation    & DO          & 0.700 & 0.742 & \up{$+0.042$} & ($0.01$, $0.08$) & 11/6 \\
-    Air temperature  & Water temp. & 0.863 & 0.892 & \up{$+0.029$} & ($0.02$, $0.04$) & 22/2 \\
-                     & DO          & 0.700 & 0.709 & \up{$+0.010$} & ($0.00$, $0.02$) & 14/2 \\
-    Dam tailwater    & Water temp. & 0.863 & 0.912 & \up{$+0.048$} & ($0.01$, $0.12$) & 15/9 \\
-                     & DO          & 0.700 & 0.583 & \down{$-0.117$} & ($-0.34$, $0.00$) & 0/2 \\
-                     & pH          & 0.117 & 0.024 & \down{$-0.093$} & ($-0.36$, $0.00$) & 0/1 \\
-    Diel temperature & pH (18 st.) & 0.062 & 0.090 & \up{$+0.028$} & ($0.01$, $0.05$) & 13/5 \\
-    Runoff signal    & Turbidity   & 0.114 & 0.128 & $+0.015$ & ($-0.20$, $0.08$) & 6/10 \\
-                     & Turbidity, GB & 0.342 & 0.650 & \up{$+0.309$} & ($0.16$, $0.36$) & 14/3 \\
-    Graph--GB blend  & DO          & 0.700 & 0.748 & \up{$+0.048$} & ($0.02$, $0.08$) & 13/4 \\
-                     & Turbidity   & 0.104 & 0.381 & \up{$+0.277$} & ($0.12$, $0.56$) & 13/4 \\
-                     & pH          & 0.117 & 0.011 & \down{$-0.106$} & ($-0.28$, $0.02$) & 12/7 \\
-    \bottomrule
-  \end{tabular}
-  \vspace{0.5em}
-
-  \smallnote{Graph model unless marked GB. Paired $\Delta R^2$, station-bootstrap interval.}
-\end{frame}
-
-\begin{frame}{What each feature fixes}
-  \centering
-  \includegraphics[width=\linewidth,height=0.42\textheight,keepaspectratio]{r2exp_timescales.pdf}
-  \vspace{0.3em}
-  \begin{itemize}\small
-    \item \textbf{Tailwater} terms cut the error at the two worst stations by three quarters:
-          below Bartlett Dam (MSE $32.6\to7.4$) and Lees Ferry ($19.1\to4.3$).
-    \item The inner loop picks them only when those two stations are held out, and they
-          \textbf{wreck DO and pH}: offer them for water temperature only.
-    \item \textbf{Air temperature} helps almost everywhere (22 of 24 stations).
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Turbidity: a real gain with a caveat}
-  \centering
-  \includegraphics[width=0.9\linewidth,height=0.5\textheight,keepaspectratio]{r2exp_runoff.pdf}
-  \begin{itemize}\small
-    \item The conductance drop during runoff lifts GB turbidity from 0.342 to \up{0.650}.
-    \item \textbf{0.26 of that gain comes from two San Juan stations with six-day records}
-          (Sept 2023 storm, $\approx$1000 FNU). Without them: $0.002\to0.214$.
-    \item Linear and graph models gain nothing: the response is nonlinear.
-  \end{itemize}
-\end{frame}
-
-% ===============================================================
-\section{Where the models still fail}
-
 \begin{frame}{Pollution sources upstream of the stations}
   \begin{columns}[c]
-    \begin{column}{0.4\textwidth}
+    \begin{column}{0.36\textwidth}
       \centering
-      \includegraphics[height=0.82\textheight]{pollution_map.pdf}
+      \includegraphics[width=\linewidth,height=0.8\textheight,keepaspectratio]{pollution_map.pdf}
     \end{column}
-    \begin{column}{0.56\textwidth}
-      \small
+    \begin{column}{0.6\textwidth}
+      \footnotesize
       \begin{itemize}
         \item \textbf{EPA ECHO}: 2,677 permitted dischargers in the basin (wastewater, power plants,
               mines, oil and gas, factories). \textbf{1,919} drain past a station.
@@ -344,119 +255,31 @@ TDA Lab, Kennesaw State University}
         \item \textbf{EPA StreamCat}: 32 watershed land-use and pressure measures.
         \item Each source is traced down MERIT flow directions to the graph.
       \end{itemize}
+      \vspace{-0.3em}\begin{block}{Do they explain the error? No.}
+        No consistent link between source counts and station error. The error sits at a few
+        stations driven by \textbf{dam releases, natural brine and storm pulses}.
+      \end{block}
     \end{column}
   \end{columns}
 \end{frame}
 
-\begin{frame}{Do the sources explain the error? No.}
-  \begin{columns}[T]
-    \begin{column}{0.38\textwidth}
-      \small
-      \begin{itemize}
-        \item Station error compared with 33 pressure measures, 5 targets: 165 tests.
-        \item 20 at $p<0.05$, where about 8 are expected by chance.
-        \item Only two survive false-discovery control: salinity vs hay and fertilizer, both
-              \emph{negative}, which reflects geography.
-      \end{itemize}
-    \end{column}
-    \begin{column}{0.6\textwidth}
-      \footnotesize
-      \textbf{Where the error is concentrated}\\[0.3em]
-      \begin{tabular}{@{}l l r@{}}
-        \toprule
-        Target & Station (cause) & Share \\
-        \midrule
-        Spec.\ cond. & Dolores near Cisco (Paradox brine) & 60\% \\
-        Turbidity & Two San Juan 6-day records & 63\% \\
-        DO & Colorado above Gunnison (diversions) & 26\% \\
-           & Lees Ferry (Glen Canyon Dam) & 23\% \\
-        Water temp. & Below Bartlett Dam & 20\% \\
-                    & Lees Ferry & 12\% \\
-        \bottomrule
-      \end{tabular}
-    \end{column}
-  \end{columns}
-\end{frame}
-
-\begin{frame}{The real drivers are processes, not facility counts}
-  \begin{itemize}
-    \item \textbf{Dam releases.} Glen Canyon, Bartlett, Flaming Gorge and Navajo Dams release
-          cold deep water. This drives the temperature, DO and pH errors at their tailwaters.
-    \item \textbf{Natural salt.} Paradox Valley brine ($\approx$205,000 tons/year) and the
-          Glenwood and Dotsero springs. No permit inventory captures them.
-    \item \textbf{Storm pulses in short records.} Two weeks of San Juan data decide most of the
-          turbidity $R^2$.
-    \item \textbf{Water use.} Irrigation diversions above the Gunnison leave a low summer flow.
-  \end{itemize}
-  \vspace{0.5em}
-  \begin{block}{Implication}
-    Features that describe these processes helped (tailwater, runoff). Counts of facilities would
-    likely overfit with only 17--24 stations.
-  \end{block}
-\end{frame}
-
-% ===============================================================
-\section{Where we stand}
-
-\begin{frame}{Best result so far, per target}
-  \centering\small
-  \begin{tabular}{l r l}
-    \toprule
-    Target & Best $R^2$ & Model \\
-    \midrule
-    Water temperature & 0.912 & Graph + dam tailwater terms (0.892 with air temperature) \\
-    DO & 0.748 & Graph--GB blend (0.742 graph + DO saturation) \\
-    Specific conductance & 0.385 & Graph model, unweighted compressed graph \\
-    pH & 0.117 & Graph model (0.178 with live neighbour readings) \\
-    Turbidity & 0.391 & GB (0.650 with runoff signal, 0.214 without 2 short records) \\
-    \bottomrule
-  \end{tabular}
-  \vspace{1em}
-
-  \begin{itemize}\small
-    \item Each row comes from its own paired comparison. Differences below about $0.03$--$0.05$
-          are within noise with this few stations.
-    \item The graph term is the model of choice where water chemistry is inherited from upstream
-          (salinity, pH).
-  \end{itemize}
-\end{frame}
-
-\begin{frame}{Next: five proposals for the graph model}
-  \small
+\begin{frame}{Conclusions}
   \begin{enumerate}
-    \item \textbf{Confluence mixing penalty:} let tributaries differ, but make the river below a junction
-          resemble their flow-weighted mix.
-    \item \textbf{Routed salt loads:} put mapped brine and spring inputs into the mean, diluted by
-          river flow (aimed at the Dolores).
-    \item \textbf{Weak anchor ($\kappa$):} let the offset shrink toward zero on unmonitored branches,
-          for subbasin holdout.
-    \item \textbf{Travel-time lag for pH:} test whether upstream anomalies arrive late.
-    \item \textbf{Two-part turbidity:} the graph smooths quiet-day background, and a pulse model
-          handles storms.
+    \item A river-network smoothness term predicts \textbf{salinity} ($R^2$ 0.385 vs 0.02 for the
+          best other model) and \textbf{pH} (0.117 vs 0.02) at unseen stations.
+    \item Water temperature and DO are driven by season and time of day; the network adds
+          nothing there.
+    \item The gain comes from \textbf{nearby stations on the same river}: it fades when a whole
+          subbasin is held out, and is weakest below the large dams of the lower basin.
   \end{enumerate}
-  \vspace{0.3em}
-  \smallnote{Each comes with a test plan: same rows in both arms, inner-loop tuning only, station
-  bootstrap, and results with and without the Dolores and the San Juan short records.}
-\end{frame}
-
-\begin{frame}{Takeaways}
-  \begin{enumerate}
-    \item A river-network smoothness term predicts \textbf{salinity} ($R^2$ 0.385 vs 0.02) and
-          \textbf{pH} (0.117 vs 0.02) at unseen stations.
-    \item Its skill is \textbf{local}: it fades when a whole subbasin is held out.
-    \item Temperature and DO are seasonal; physical features (air temperature, DO saturation,
-          tailwater) help them more than the graph does.
-    \item The remaining error is in a few stations driven by \textbf{dams, brine, storms and
-          diversions}. Pollution-source counts do not explain it.
-    \item Next: build those processes into the graph penalty and the mean.
-  \end{enumerate}
-  \vspace{0.8em}
-  \centering\smallnote{github.com/andrewc156/rivernets}
 \end{frame}
 
 \begin{frame}
 \begin{center}
 {\Large Thank you! Any questions?}
+
+\vspace{1em}
+\includegraphics[height=1.3cm]{KSU_logo.png}
 \end{center}
 \end{frame}
 
