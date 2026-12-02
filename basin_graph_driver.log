@@ -1,0 +1,18 @@
+Starting: whole / Water temperature
+Starting: whole / DO concentration
+Starting: whole / Specific conductance
+Starting: whole / pH
+Starting: whole / Turbidity
+merged 5 targets (5 parts) into results/basin_comparison_graph_only/whole: 5 metric rows, 616,421 prediction rows
+Starting: upper / Water temperature
+Starting: upper / DO concentration
+Starting: upper / Specific conductance
+Starting: upper / pH
+Starting: upper / Turbidity
+merged 5 targets (5 parts) into results/basin_comparison_graph_only/upper: 5 metric rows, 536,619 prediction rows
+              target           model  whole_nodes  upper_nodes  upper_rows  whole_fit_whole_r2  whole_fit_upper_r2  upper_fit_upper_r2  retraining_delta_r2  whole_fit_whole_rmse  whole_fit_upper_rmse  upper_fit_upper_rmse  retraining_delta_rmse
+    DO concentration Graph-Laplacian           17           14       97353              0.6996              0.7950              0.8223               0.0273                0.9721                0.8374                0.7796                -0.0578
+Specific conductance Graph-Laplacian           24           21      125375              0.3847              0.4253              0.4523               0.0271              347.9776              351.6757              343.2982                -8.3775
+           Turbidity Graph-Laplacian           17           16       86604              0.1043              0.1034              0.1428               0.0394              533.3951              548.4896              536.3119               -12.1777
+   Water temperature Graph-Laplacian           24           21      125375              0.8634              0.8987              0.8883              -0.0104                2.6198                2.2889                2.4038                 0.1149
+                  pH Graph-Laplacian           19           16      101912              0.1173              0.1399              0.1016              -0.0383                0.2226                0.2252                0.2302                 0.0050
