@@ -8,9 +8,14 @@ case ${1:-} in
     --graph-only) scope=graph-only; models=Graph-Laplacian; shift ;;
     --gb-only) scope=gb-only; models="Gradient Boosting"; shift ;;
     --rf-only) scope=rf-only; models="Random Forest"; shift ;;
+    --without-trees)
+        scope=without-trees
+        models="Dummy,OLS,Ridge,Elastic Net,Spline GAM,Graph-Laplacian"
+        shift
+        ;;
 esac
 if (( $# > 1 )) || [[ ${1:-} == -* ]]; then
-    echo "Usage: bash run_basin_comparison.sh [--graph-only | --gb-only | --rf-only] [output-directory]" >&2
+    echo "Usage: bash run_basin_comparison.sh [--graph-only | --gb-only | --rf-only | --without-trees] [output-directory]" >&2
     exit 2
 fi
 default_run_dir=results/basin_comparison

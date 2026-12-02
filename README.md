@@ -63,6 +63,12 @@ The model-only runs use the same nested validation and tuning grids and write to
 `results/basin_comparison_graph_only/`, `results/basin_comparison_gb_only/`, or
 `results/basin_comparison_rf_only/` by default.
 
+Use `--without-trees` for the six remaining models (mean baseline, OLS, Ridge,
+Elastic Net, Spline GAM, and Graph-Laplacian). Its default output directory is
+`results/basin_comparison_without_trees/`. When starting all three groups
+together, split the CPU budget across their sessions. For example, give 44
+threads each to boosting and forest and 40 to the remaining models.
+
 `results/basin_comparison/comparison.csv` gives the whole-basin score, the
 whole-basin fit scored on upper-basin rows, and the upper-basin fit scored on those
 same rows. `retraining_delta_r2` and `retraining_delta_rmse` compare the two fits
