@@ -32,3 +32,28 @@ python -m pytest -m "not browser"  # static checks only (~2 s)
 Needs `pytest` and `networkx`; the browser tests also need Playwright
 (`pip install playwright && playwright install chromium`) and an internet connection,
 and are skipped without them. The Anaconda Python on this machine already has everything.
+
+## Whole-basin and upper-basin retraining
+
+Run the full comparison on the lab server using its existing benchmark Python
+environment. From `making_the_graph`:
+
+```sh
+PYTHON=../.venv/bin/python THREADS=4 bash run_basin_comparison.sh
+```
+
+The driver runs five targets in parallel for each basin, including random forest
+and gradient boosting. In both arms, all eight models rerun nested leave-one-node-out
+validation with the main benchmark's feature and tuning grids. The upper arm uses
+the report's four subbasins above Lees Ferry, including the San Juan. Lower Colorado
+and Verde observations are excluded before creating the upper arm's folds.
+
+`results/basin_comparison/comparison.csv` gives the whole-basin score, the
+whole-basin fit scored on upper-basin rows, and the upper-basin fit scored on those
+same rows. `retraining_delta_r2` and `retraining_delta_rmse` compare the two fits
+on those matched rows. `upper_station_comparison.csv` gives per-node RMSE changes.
+Detailed benchmark outputs and per-target logs are in the same directory.
+
+Rerun the same command after a failed job to reuse completed targets. For a fresh
+run or after changing code, data or dependencies, pass a new output directory as
+the script's first argument.

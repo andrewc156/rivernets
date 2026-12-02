@@ -22,6 +22,10 @@ warnings.filterwarnings("ignore", category=ConvergenceWarning)
 RANDOM_STATE = 42
 
 BENCHMARK_DIR = Path("data/benchmark_data")
+BASIN = os.environ.get("BENCHMARK_BASIN", "whole")
+if BASIN not in ("whole", "upper"):
+    raise ValueError("BENCHMARK_BASIN must be 'whole' or 'upper'")
+
 # Feature selection
 #   inner (default): in every outer fold, each model picks its feature set
 #       from FEATURE_CANDIDATES (see "Feature Candidates") by inner-LOO MSE
@@ -266,6 +270,9 @@ elif FEATURE_SELECTION == "fixed":
     _default_results = "results/benchmark_results"
 else:
     _default_results = "results/benchmark_results_inner_fs"
+
+if BASIN == "upper":
+    _default_results += "_upper"
 
 RESULTS_DIR = Path(
     os.environ.get(
@@ -651,6 +658,25 @@ _unknown = [w for w in _weightings if w not in EFFECTIVE_LAPLACIANS]
 if _unknown:
     raise ValueError(f"Unknown BENCHMARK_GRAPH_WEIGHTINGS: {_unknown}")
 EFFECTIVE_LAPLACIANS = {w: EFFECTIVE_LAPLACIANS[w] for w in _weightings}
+
+if BASIN == "upper":
+    # Use the report's partition (Lees Ferry is in the excluded group).
+    # Eliminate excluded offsets by a Schur complement. This preserves the
+    # graph penalty and its scale on the retained nodes without fitting any
+    # lower-basin station offsets or using their observations.
+    keep = np.array([NODE_SUBBASIN[n] != "Lower Colorado + Verde" for n in GRAPH_NODES])
+    retained = np.flatnonzero(keep)
+    excluded = np.flatnonzero(~keep)
+    for name, penalty in EFFECTIVE_LAPLACIANS.items():
+        cross = penalty[np.ix_(retained, excluded)]
+        reduced = penalty[np.ix_(retained, retained)] - cross @ np.linalg.solve(
+            penalty[np.ix_(excluded, excluded)], cross.T
+        )
+        EFFECTIVE_LAPLACIANS[name] = (reduced + reduced.T) / 2
+    GRAPH_NODES = [GRAPH_NODES[i] for i in retained]
+    GRAPH_NODE_INDEX = {int(node): i for i, node in enumerate(GRAPH_NODES)}
+
+print(f"Basin: {BASIN} | {len(GRAPH_NODES)} eligible monitoring nodes")
 
 # Lambda grid: the saved grid (0.01 ... 100) extended down to 1e-4, or with
 # BENCHMARK_GRAPH_EXTENDED=1 widened to 1e-6 ... 3000.
@@ -2337,6 +2363,9 @@ def benchmark_target_nested_loo(
             GRAPH_MODEL_NAME
         ]
 
+    if BASIN == "upper":
+        df = df.loc[df[node_col].isin(GRAPH_NODES)]
+
     # every candidate is fitted on the same rows
     features_union = sorted({
         f
@@ -2960,6 +2989,8 @@ with open(
 benchmark_config = {
     "random_state":
         RANDOM_STATE,
+    "basin": BASIN,
+    "basin_nodes": [int(node) for node in GRAPH_NODES],
     "ridge_alphas":
         RIDGE_ALPHAS,
     "models":
