@@ -48,6 +48,15 @@ validation with the main benchmark's feature and tuning grids. The upper arm use
 the report's four subbasins above Lees Ferry, including the San Juan. Lower Colorado
 and Verde observations are excluded before creating the upper arm's folds.
 
+For a Graph-Laplacian-only run across both basins and all five targets, use:
+
+```sh
+PYTHON=../.venv/bin/python THREADS=4 bash run_basin_comparison.sh --graph-only
+```
+
+The graph-only run uses the same nested validation and tuning grids and writes
+to `results/basin_comparison_graph_only/` by default.
+
 `results/basin_comparison/comparison.csv` gives the whole-basin score, the
 whole-basin fit scored on upper-basin rows, and the upper-basin fit scored on those
 same rows. `retraining_delta_r2` and `retraining_delta_rmse` compare the two fits
@@ -56,4 +65,4 @@ Detailed benchmark outputs and per-target logs are in the same directory.
 
 Rerun the same command after a failed job to reuse completed targets. For a fresh
 run or after changing code, data or dependencies, pass a new output directory as
-the script's first argument.
+the final argument, after `--graph-only` if used.
