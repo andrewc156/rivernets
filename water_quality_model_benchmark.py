@@ -2060,7 +2060,7 @@ def build_benchmark_model(
                     max_depth=params["max_depth"],
                     min_samples_leaf=params["min_samples_leaf"],
                     random_state=RANDOM_STATE,
-                    n_jobs=-1
+                    n_jobs=int(os.environ.get("BENCHMARK_RF_JOBS", "-1"))
                 )
             )
         ])

@@ -4,22 +4,25 @@ set -euo pipefail
 cd "$(dirname "$0")"
 scope=all
 models=""
-default_run_dir=results/basin_comparison
-if [[ ${1:-} == --graph-only ]]; then
-    scope=graph-only
-    models=Graph-Laplacian
-    default_run_dir=results/basin_comparison_graph_only
-    shift
-fi
+case ${1:-} in
+    --graph-only) scope=graph-only; models=Graph-Laplacian; shift ;;
+    --gb-only) scope=gb-only; models="Gradient Boosting"; shift ;;
+    --rf-only) scope=rf-only; models="Random Forest"; shift ;;
+esac
 if (( $# > 1 )) || [[ ${1:-} == -* ]]; then
-    echo "Usage: bash run_basin_comparison.sh [--graph-only] [output-directory]" >&2
+    echo "Usage: bash run_basin_comparison.sh [--graph-only | --gb-only | --rf-only] [output-directory]" >&2
     exit 2
+fi
+default_run_dir=results/basin_comparison
+if [[ "$scope" != all ]]; then
+    default_run_dir+="_${scope//-/_}"
 fi
 run_dir=${1:-$default_run_dir}
 python=${PYTHON:-python}
-threads=${THREADS:-4}
-if [[ ! "$threads" =~ ^[1-9][0-9]*$ ]]; then
-    echo "THREADS must be a positive integer" >&2
+budget=${CPU_BUDGET:-128}
+thread_cap=${THREADS:-$budget}
+if [[ ! "$budget" =~ ^[1-9][0-9]*$ || ! "$thread_cap" =~ ^[1-9][0-9]*$ ]]; then
+    echo "CPU_BUDGET and THREADS must be positive integers" >&2
     exit 2
 fi
 
@@ -42,7 +45,7 @@ if [[ -f "$scope_file" ]]; then
         echo "Model scope differs from the existing run. Use a new output directory: $run_dir" >&2
         exit 1
     fi
-elif [[ "$scope" == graph-only && -d "$run_dir/parts" ]]; then
+elif [[ "$scope" != all && -d "$run_dir/parts" ]]; then
     echo "Existing benchmark parts found. Use a new output directory: $run_dir" >&2
     exit 1
 else
@@ -51,45 +54,75 @@ fi
 
 targets=("Water temperature" "DO concentration" "Specific conductance" "pH" "Turbidity")
 parts=(water_temperature do_concentration specific_conductance ph turbidity)
+pending_basins=()
+pending_targets=()
+job_count=0
 
 for basin in whole upper; do
     part_dir="$run_dir/parts/$basin"
     log_dir="$run_dir/logs/$basin"
     mkdir -p "$part_dir" "$log_dir"
-    pids=()
-    pending=()
-
     for i in "${!targets[@]}"; do
         name=${parts[$i]}
         if [[ -f "$part_dir/$name/.complete" ]]; then
             echo "Already finished: $basin / ${targets[$i]}"
             continue
         fi
-        echo "Starting: $basin / ${targets[$i]}"
+        pending_basins+=("$basin")
+        pending_targets+=("$i")
+        job_count=$((job_count + 1))
+    done
+done
+
+failed=0
+for ((start=0; start<job_count; start+=count)); do
+    count=$((job_count - start))
+    if (( count > budget )); then
+        count=$budget
+    fi
+    pids=()
+    for ((j=0; j<count; j++)); do
+        basin=${pending_basins[start+j]}
+        i=${pending_targets[start+j]}
+        name=${parts[$i]}
+        part_dir="$run_dir/parts/$basin/$name"
+        threads=$((budget / count + (j < budget % count)))
+        if (( threads > thread_cap )); then
+            threads=$thread_cap
+        fi
+        omp_threads=$threads
+        if [[ "$scope" == rf-only ]]; then
+            omp_threads=1
+        fi
+        echo "Starting: $basin / ${targets[$i]} ($threads threads)"
         (
-            nice -n 10 env PYTHONUNBUFFERED=1 OMP_NUM_THREADS="$threads" \
-                OPENBLAS_NUM_THREADS="$threads" MKL_NUM_THREADS="$threads" \
+            nice -n 10 env PYTHONUNBUFFERED=1 OMP_NUM_THREADS="$omp_threads" \
+                OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 BLIS_NUM_THREADS=1 \
+                VECLIB_MAXIMUM_THREADS=1 BENCHMARK_RF_JOBS="$threads" \
                 LOKY_MAX_CPU_COUNT="$threads" BENCHMARK_BASIN="$basin" \
                 BENCHMARK_MODELS="$models" \
-                BENCHMARK_TARGETS="${targets[$i]}" BENCHMARK_RESULTS_DIR="$part_dir/$name" \
-                "$python" water_quality_model_benchmark.py && touch "$part_dir/$name/.complete"
-        ) > "$log_dir/$name.log" 2>&1 &
+                BENCHMARK_TARGETS="${targets[$i]}" BENCHMARK_RESULTS_DIR="$part_dir" \
+                "$python" water_quality_model_benchmark.py && touch "$part_dir/.complete"
+        ) > "$run_dir/logs/$basin/$name.log" 2>&1 &
         pids+=("$!")
-        pending+=("$name")
     done
 
-    failed=0
-    for i in "${!pids[@]}"; do
-        if ! wait "${pids[$i]}"; then
-            echo "Failed: $basin / ${pending[$i]}. See $log_dir/${pending[$i]}.log" >&2
+    for j in "${!pids[@]}"; do
+        if ! wait "${pids[$j]}"; then
+            basin=${pending_basins[start+j]}
+            i=${pending_targets[start+j]}
+            name=${parts[$i]}
+            echo "Failed: $basin / $name. See $run_dir/logs/$basin/$name.log" >&2
             failed=1
         fi
     done
-    if (( failed )); then
-        exit 1
-    fi
+done
+if (( failed )); then
+    exit 1
+fi
 
-    "$python" merge_target_parts.py "$run_dir/$basin" "$part_dir"
+for basin in whole upper; do
+    "$python" merge_target_parts.py "$run_dir/$basin" "$run_dir/parts/$basin"
 done
 
 "$python" compare_basin_runs.py "$run_dir/whole" "$run_dir/upper" --out-dir "$run_dir"

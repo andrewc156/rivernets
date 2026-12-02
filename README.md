@@ -39,23 +39,29 @@ Run the full comparison on the lab server using its existing benchmark Python
 environment. From `making_the_graph`:
 
 ```sh
-PYTHON=../.venv/bin/python THREADS=4 bash run_basin_comparison.sh
+PYTHON=../.venv/bin/python bash run_basin_comparison.sh
 ```
 
-The driver runs five targets in parallel for each basin, including random forest
-and gradient boosting. In both arms, all eight models rerun nested leave-one-node-out
-validation with the main benchmark's feature and tuning grids. The upper arm uses
+The driver starts all ten basin–target jobs together by default and divides the
+128-thread budget among them. In both arms, all eight models rerun nested
+leave-one-node-out validation with the main benchmark's feature and tuning grids. The upper arm uses
 the report's four subbasins above Lees Ferry, including the San Juan. Lower Colorado
 and Verde observations are excluded before creating the upper arm's folds.
 
-For a Graph-Laplacian-only run across both basins and all five targets, use:
+Run individual models across both basins and all five targets with these flags:
 
 ```sh
-PYTHON=../.venv/bin/python THREADS=4 bash run_basin_comparison.sh --graph-only
+PYTHON=../.venv/bin/python bash run_basin_comparison.sh --graph-only
+PYTHON=../.venv/bin/python CPU_BUDGET=64 bash run_basin_comparison.sh --gb-only
+PYTHON=../.venv/bin/python CPU_BUDGET=64 bash run_basin_comparison.sh --rf-only
 ```
 
-The graph-only run uses the same nested validation and tuning grids and writes
-to `results/basin_comparison_graph_only/` by default.
+Use separate tmux sessions for the boosting and forest runs. With `CPU_BUDGET=64`
+per session, both can run together on the 128-thread server. A single session
+can use the default `CPU_BUDGET=128`. `THREADS` optionally caps threads per job.
+The model-only runs use the same nested validation and tuning grids and write to
+`results/basin_comparison_graph_only/`, `results/basin_comparison_gb_only/`, or
+`results/basin_comparison_rf_only/` by default.
 
 `results/basin_comparison/comparison.csv` gives the whole-basin score, the
 whole-basin fit scored on upper-basin rows, and the upper-basin fit scored on those
@@ -65,4 +71,4 @@ Detailed benchmark outputs and per-target logs are in the same directory.
 
 Rerun the same command after a failed job to reuse completed targets. For a fresh
 run or after changing code, data or dependencies, pass a new output directory as
-the final argument, after `--graph-only` if used.
+the final argument, after the model flag if used.
