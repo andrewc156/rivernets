@@ -78,3 +78,37 @@ Detailed benchmark outputs and per-target logs are in the same directory.
 Rerun the same command after a failed job to reuse completed targets. For a fresh
 run or after changing code, data or dependencies, pass a new output directory as
 the final argument, after the model flag if used.
+
+## Graph penalty experiments
+
+From `making_the_graph` on the server, run these independent graph-only
+experiments in separate tmux sessions:
+
+```sh
+tmux new -d -s graph-anchor '../.venv/bin/python run_graph_penalty_test.py anchor'
+tmux new -d -s graph-confluence '../.venv/bin/python run_graph_penalty_test.py confluence'
+tmux new -d -s graph-huber '../.venv/bin/python run_graph_penalty_test.py huber'
+```
+
+Each session can launch up to 42 single-threaded benchmark workers. Workers
+run different arms, targets, basins and splits concurrently. By default the
+three sessions have 40 jobs total. Each tests specific conductance in both
+basins under station and subbasin holdout, with nested tuning in every fold.
+To add pH or other targets, append `--targets 'Specific conductance' pH` and
+extend that list as needed. Use `--workers` to change a session's CPU budget.
+
+- `anchor` compares the usual graph, two strengths of offset shrinkage, and
+  the same regression with offsets set to zero.
+- `confluence` compares the unweighted graph, drainage-area-weighted pairwise
+  smoothing, and the same weights with half the tributary-contrast penalty.
+  It uses the current network and records the shared Roaring Fork gauge
+  mapping for review.
+- `huber` compares the unweighted quadratic graph with two Huber thresholds
+  on the physical compressed reaches. Thresholds use the standard deviation
+  of training-node means, recalculated inside every fold.
+
+Each writes `comparison.csv`, `station_comparison.csv`, and individual logs
+under `results/graph_penalty_tests/<experiment>/`. The scores pair identical
+held-out rows and include a sensitivity check that removes Dolores near Cisco
+from scoring. Rerun the same command to reuse completed jobs. Use `--out` for
+a fresh directory after code or data changes.

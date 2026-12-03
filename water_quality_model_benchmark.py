@@ -25,6 +25,12 @@ BENCHMARK_DIR = Path("data/benchmark_data")
 BASIN = os.environ.get("BENCHMARK_BASIN", "whole")
 if BASIN not in ("whole", "upper"):
     raise ValueError("BENCHMARK_BASIN must be 'whole' or 'upper'")
+GRAPH_PENALTY_TEST = os.environ.get("BENCHMARK_GRAPH_PENALTY_TEST", "")
+if GRAPH_PENALTY_TEST not in (
+    "", "covariates", "anchor-0.01", "anchor-0.1", "mixing-pairwise", "mixing-half",
+    "huber-0.25", "huber-0.75",
+):
+    raise ValueError(f"Unknown graph penalty test: {GRAPH_PENALTY_TEST}")
 
 # Feature selection
 #   inner (default): in every outer fold, each model picks its feature set
@@ -273,6 +279,8 @@ else:
 
 if BASIN == "upper":
     _default_results += "_upper"
+if GRAPH_PENALTY_TEST:
+    _default_results += f"_{GRAPH_PENALTY_TEST}"
 
 RESULTS_DIR = Path(
     os.environ.get(
@@ -659,6 +667,25 @@ if _unknown:
     raise ValueError(f"Unknown BENCHMARK_GRAPH_WEIGHTINGS: {_unknown}")
 EFFECTIVE_LAPLACIANS = {w: EFFECTIVE_LAPLACIANS[w] for w in _weightings}
 
+if GRAPH_PENALTY_TEST.startswith("mixing-"):
+    from graph_penalty_experiments import confluence_penalties
+
+    with open(MASTER_GRAPH_FILE.with_name("master_compressed_river_graph_merit.pkl"), "rb") as f:
+        areas = pickle.load(f)
+    pairwise, relaxed = confluence_penalties(_G_master, areas, GRAPH_NODES)
+    EFFECTIVE_LAPLACIANS = {
+        GRAPH_PENALTY_TEST: pairwise if GRAPH_PENALTY_TEST == "mixing-pairwise" else relaxed
+    }
+
+HUBER_GEOMETRY = None
+if GRAPH_PENALTY_TEST.startswith("huber-"):
+    from graph_penalty_experiments import huber_reach_geometry, prepare_huber_moments, solve_huber
+
+    if list(EFFECTIVE_LAPLACIANS) != ["unweighted_compressed"]:
+        raise ValueError("Huber tests require BENCHMARK_GRAPH_WEIGHTINGS=unweighted_compressed")
+    HUBER_GEOMETRY = huber_reach_geometry(_G_master, GRAPH_NODES)
+    HUBER_THRESHOLD = float(GRAPH_PENALTY_TEST.removeprefix("huber-"))
+
 if BASIN == "upper":
     # Use the report's partition (Lees Ferry is in the excluded group).
     # Eliminate excluded offsets by a Schur complement. This preserves the
@@ -675,6 +702,13 @@ if BASIN == "upper":
         EFFECTIVE_LAPLACIANS[name] = (reduced + reduced.T) / 2
     GRAPH_NODES = [GRAPH_NODES[i] for i in retained]
     GRAPH_NODE_INDEX = {int(node): i for i, node in enumerate(GRAPH_NODES)}
+
+if GRAPH_PENALTY_TEST.startswith("anchor-"):
+    anchor = float(GRAPH_PENALTY_TEST.removeprefix("anchor-"))
+    EFFECTIVE_LAPLACIANS = {
+        name: penalty + anchor * np.eye(len(GRAPH_NODES))
+        for name, penalty in EFFECTIVE_LAPLACIANS.items()
+    }
 
 print(f"Basin: {BASIN} | {len(GRAPH_NODES)} eligible monitoring nodes")
 
@@ -825,6 +859,8 @@ def _graph_train_moments(stats, train_nodes):
 def _graph_prepare(tm, L, lam):
     """Eliminate g from the full system with one solve of diag(mask) + lam*L,
     shared across the lambda_beta grid."""
+    if GRAPH_PENALTY_TEST == "covariates":
+        return {"tm": tm, "covariates": True}
     N, q = L.shape[0], tm["q"]
     Bt, rg, mask = np.zeros((N, q)), np.zeros(N), np.zeros(N)
     for n, qm in tm["qmean"].items():
@@ -851,6 +887,10 @@ def _graph_solve(prep, lambda_beta):
     tm, q = prep["tm"], prep["tm"]["q"]
     ridge = np.eye(q)
     ridge[0, 0] = 0.0                                # intercept not penalised
+    if prep.get("covariates"):
+        beta = np.linalg.solve(tm["A11"] + lambda_beta * ridge, tm["rb"])
+        return {"beta": beta, "g": np.zeros(len(GRAPH_NODES)),
+                "mean_x": tm["mean_x"], "std_x": tm["std_x"]}
     if not prep["gauge"]:
         beta = np.linalg.solve(
             tm["A11"] + lambda_beta * ridge - prep["BtX"], tm["rb"] - prep["Btu"]
@@ -956,6 +996,13 @@ def _graph_node_mse(stat, model, node):
 
 def _graph_settings(tm, vidx=()):
     """Yield ((scheme, lambda, lambda_beta[, lambda_v]), fitted model) over the grid."""
+    if HUBER_GEOMETRY is not None:
+        moments = prepare_huber_moments(tm, HUBER_GEOMETRY, GRAPH_NODES)
+        for lam in GRAPH_LAMBDA_GRID:
+            for lb in GRAPH_BETA_GRID:
+                yield (("unweighted_compressed", float(lam), float(lb)),
+                       solve_huber(tm, moments, lam, lb, HUBER_THRESHOLD))
+        return
     for scheme, L in EFFECTIVE_LAPLACIANS.items():
         for lam in GRAPH_LAMBDA_GRID:
             if vidx:
@@ -1056,6 +1103,9 @@ def _graph_search(train_df, target, candidates):
 
 def _graph_fit(stats, nodes, scheme, lam, lb, lam_v=None, vidx=()):
     tm = _graph_train_moments(stats, nodes)
+    if HUBER_GEOMETRY is not None:
+        moments = prepare_huber_moments(tm, HUBER_GEOMETRY, GRAPH_NODES)
+        return solve_huber(tm, moments, lam, lb, HUBER_THRESHOLD)
     if vidx:
         return _graph_solve_varying(
             _graph_prepare_varying(tm, EFFECTIVE_LAPLACIANS[scheme], lam, lam_v, vidx), lb
@@ -2744,6 +2794,11 @@ if RUN_TARGETS:
     TARGET_CONFIGS = {t: TARGET_CONFIGS[t] for t in RUN_TARGETS}
 
 MODEL_NAMES = RUN_MODELS or [*MODEL_CANDIDATES, GRAPH_MODEL_NAME]
+if GRAPH_PENALTY_TEST and (
+    MODEL_NAMES != [GRAPH_MODEL_NAME] or GRAPH_SELECT != "loo"
+    or GRAPH_VARYING_COLS or GRAPH_LOG_TARGETS
+):
+    raise ValueError("Graph penalty tests require graph-only raw-target intercept models with inner LOO")
 
 # --- option: blend ---
 # the blend runs after its two components in every fold, so it reuses their fits
@@ -3046,6 +3101,8 @@ benchmark_config = {
     "training_weighting":
         "Equal total weight per monitoring node"
 }
+if GRAPH_PENALTY_TEST:
+    benchmark_config["graph_laplacian"]["penalty_test"] = GRAPH_PENALTY_TEST
 
 with open(
     RESULTS_DIR
