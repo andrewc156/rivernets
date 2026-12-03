@@ -1,0 +1,20 @@
+{
+  "experiment": "huber",
+  "arms": {
+    "baseline": [
+      "",
+      "unweighted_compressed",
+      ""
+    ],
+    "huber_strong": [
+      "huber-0.25",
+      "unweighted_compressed",
+      ""
+    ],
+    "huber_weak": [
+      "huber-0.75",
+      "unweighted_compressed",
+      ""
+    ]
+  }
+}

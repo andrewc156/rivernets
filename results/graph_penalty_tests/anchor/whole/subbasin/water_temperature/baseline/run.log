@@ -1,0 +1,133 @@
+Benchmark data: /home/achincea/rivernets/making_the_graph/rivernets-github/data/benchmark_data
+Results: /home/achincea/rivernets/making_the_graph/rivernets-github/results/graph_penalty_tests/anchor/whole/subbasin/water_temperature/baseline
+Feature selection: inner | search: two_stage | K: [1, 2, 4] | static: ['none', 'local_slope', 'reduced'] | inner stride: 1
+all_static_df.pkl FOUND
+fourier_interaction_df.pkl FOUND
+static_node_df.pkl FOUND
+all_static_df: (225339, 32)
+fourier_interaction_df: (225339, 43)
+static_node_df: (67401, 8)
+Graph settings loaded.
+Dam Glen Canyon: on the network (0.05 km)
+Dam Hoover: on the network (0.06 km)
+Dam Davis: on the network (0.18 km)
+Dam Parker: on the network (0.04 km)
+Dam Flaming Gorge: on the network (0.06 km)
+Dam Fontenelle: on the network (0.17 km)
+Dam Blue Mesa: off the network (18 km), skipped
+Dam Navajo: off the network (21 km), skipped
+Dam McPhee: off the network (67 km), skipped
+Dam Granby: off the network (116 km), skipped
+Dam Dillon: off the network (85 km), skipped
+Dam Theodore Roosevelt: on the network (0.08 km)
+Dam Coolidge: on the network (0.23 km)
+Basin: whole | 26 eligible monitoring nodes
+Graph lambda grid: [0.0001, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
+Graph averaging: top 1
+Graph hyperparameter choice: loo | varying columns: []
+Graph log-target candidates: []
+Graph-Laplacian: 6 weightings ['distance_only', 'area', 'width', 'slope', 'area_width', 'unweighted_compressed'] | 26 WQ nodes
+Detected temperature interaction terms: 16
+interaction_hsin1_ysin
+interaction_hsin1_ycos
+interaction_hcos1_ysin
+interaction_hcos1_ycos
+interaction_hsin2_ysin
+interaction_hsin2_ycos
+interaction_hcos2_ysin
+interaction_hcos2_ycos
+interaction_hsin3_ysin
+interaction_hsin3_ycos
+interaction_hcos3_ysin
+interaction_hcos3_ycos
+interaction_hsin4_ysin
+interaction_hsin4_ycos
+interaction_hcos4_ysin
+interaction_hcos4_ycos
+Temperature dataframe: (225339, 47)
+Water temperature OK | feature candidates: 10 | predictors in union: 36
+DO concentration OK | feature candidates: 9 | predictors in union: 21
+Specific conductance OK | feature candidates: 10 | predictors in union: 20
+pH OK | feature candidates: 9 | predictors in union: 20
+Turbidity OK | feature candidates: 9 | predictors in union: 19
+Ridge grid: [0.03, 0.1, 0.3, 1.0, 3.0, 10.0]
+Targets: ['Water temperature']
+Models: ['Graph-Laplacian']
+
+================================================================================
+STARTING: Water temperature
+================================================================================
+
+Target: Water temperature
+Nodes: 24
+Rows: 144,980
+Feature candidates: 10
+Outer fold 1/5 | test Colorado headwaters: 81497938,82982643,83027786,83222751,84197086,88786999,92116891Outer fold 2/5 | test Gunnison + Colorado-Dolores: 90706215,93392084,96496279,96751415,97532807Outer fold 3/5 | test Green: 47787846,58738608,67739434,75465016,93300040,110911305Outer fold 4/5 | test San Juan: 126377584,133114453,134075067Outer fold 5/5 | test Lower Colorado + Verde: 131520862,186559442,203177183
+
+Saved: Water temperature
+           Target           Model  Nodes   Rows       R2     RMSE
+Water temperature Graph-Laplacian     24 144980 0.851255 2.733834
+           Target           Model  Nodes   Rows       R2     RMSE
+Water temperature Graph-Laplacian     24 144980 0.851255 2.733834
+Saved master metrics.
+Prediction rows: 144,980
+Saved tuning results.
+
+FEATURE SETS CHOSEN (outer folds)
+
+           target           model   features  outer_folds
+Water temperature Graph-Laplacian configured            5
+Saved configs.
+
+R2 TABLE
+
+Model              Graph-Laplacian
+Target                            
+Water temperature         0.851255
+
+RMSE TABLE
+
+Model              Graph-Laplacian
+Target                            
+Water temperature         2.733834
+
+BEST CONVENTIONAL MODELS
+
+Empty DataFrame
+Columns: [Target, Model, Nodes, Rows, R2, RMSE]
+Index: []
+
+================================================================================
+Water temperature
+================================================================================
+
+ Ridge
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Elastic Net
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Spline GAM
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Random Forest
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Gradient Boosting
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+FINAL TABLE
+
+           Target           Model  Nodes   Rows       R2     RMSE
+Water temperature Graph-Laplacian     24 144980 0.851255 2.733834
+Finished.

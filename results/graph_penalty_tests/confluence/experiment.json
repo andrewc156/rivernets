@@ -1,0 +1,20 @@
+{
+  "experiment": "confluence",
+  "arms": {
+    "baseline": [
+      "",
+      "unweighted_compressed",
+      ""
+    ],
+    "area_pairwise": [
+      "mixing-pairwise",
+      "unweighted_compressed",
+      ""
+    ],
+    "area_mixing": [
+      "mixing-half",
+      "unweighted_compressed",
+      ""
+    ]
+  }
+}

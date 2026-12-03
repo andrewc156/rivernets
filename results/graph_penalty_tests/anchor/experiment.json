@@ -1,0 +1,25 @@
+{
+  "experiment": "anchor",
+  "arms": {
+    "baseline": [
+      "",
+      "",
+      ""
+    ],
+    "anchor_weak": [
+      "anchor-0.01",
+      "",
+      ""
+    ],
+    "anchor_stronger": [
+      "anchor-0.1",
+      "",
+      ""
+    ],
+    "covariates": [
+      "covariates",
+      "unweighted_compressed",
+      "1"
+    ]
+  }
+}
