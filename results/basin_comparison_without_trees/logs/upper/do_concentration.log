@@ -1,0 +1,153 @@
+Benchmark data: /home/achincea/rivernets/making_the_graph/rivernets-github/data/benchmark_data
+Results: /home/achincea/rivernets/making_the_graph/rivernets-github/results/basin_comparison_without_trees/parts/upper/do_concentration
+Feature selection: inner | search: two_stage | K: [1, 2, 4] | static: ['none', 'local_slope', 'reduced'] | inner stride: 1
+all_static_df.pkl FOUND
+fourier_interaction_df.pkl FOUND
+static_node_df.pkl FOUND
+all_static_df: (225339, 32)
+fourier_interaction_df: (225339, 43)
+static_node_df: (67401, 8)
+Graph settings loaded.
+Dam Glen Canyon: on the network (0.05 km)
+Dam Hoover: on the network (0.06 km)
+Dam Davis: on the network (0.18 km)
+Dam Parker: on the network (0.04 km)
+Dam Flaming Gorge: on the network (0.06 km)
+Dam Fontenelle: on the network (0.17 km)
+Dam Blue Mesa: off the network (18 km), skipped
+Dam Navajo: off the network (21 km), skipped
+Dam McPhee: off the network (67 km), skipped
+Dam Granby: off the network (116 km), skipped
+Dam Dillon: off the network (85 km), skipped
+Dam Theodore Roosevelt: on the network (0.08 km)
+Dam Coolidge: on the network (0.23 km)
+Basin: upper | 22 eligible monitoring nodes
+Graph lambda grid: [0.0001, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
+Graph averaging: top 1
+Graph hyperparameter choice: loo | varying columns: []
+Graph log-target candidates: []
+Graph-Laplacian: 6 weightings ['distance_only', 'area', 'width', 'slope', 'area_width', 'unweighted_compressed'] | 22 WQ nodes
+Detected temperature interaction terms: 16
+interaction_hsin1_ysin
+interaction_hsin1_ycos
+interaction_hcos1_ysin
+interaction_hcos1_ycos
+interaction_hsin2_ysin
+interaction_hsin2_ycos
+interaction_hcos2_ysin
+interaction_hcos2_ycos
+interaction_hsin3_ysin
+interaction_hsin3_ycos
+interaction_hcos3_ysin
+interaction_hcos3_ycos
+interaction_hsin4_ysin
+interaction_hsin4_ycos
+interaction_hcos4_ysin
+interaction_hcos4_ycos
+Temperature dataframe: (225339, 47)
+Water temperature OK | feature candidates: 10 | predictors in union: 36
+DO concentration OK | feature candidates: 9 | predictors in union: 21
+Specific conductance OK | feature candidates: 10 | predictors in union: 20
+pH OK | feature candidates: 9 | predictors in union: 20
+Turbidity OK | feature candidates: 9 | predictors in union: 19
+Ridge grid: [0.03, 0.1, 0.3, 1.0, 3.0, 10.0]
+Targets: ['DO concentration']
+Models: ['Dummy', 'OLS', 'Ridge', 'Elastic Net', 'Spline GAM', 'Graph-Laplacian']
+
+================================================================================
+STARTING: DO concentration
+================================================================================
+
+Target: DO concentration
+Nodes: 14
+Rows: 97,353
+Feature candidates: 9
+Outer fold 1/14 | test 67739434Outer fold 2/14 | test 81497938Outer fold 3/14 | test 82982643Outer fold 4/14 | test 83027786Outer fold 5/14 | test 83222751Outer fold 6/14 | test 84197086Outer fold 7/14 | test 88786999Outer fold 8/14 | test 90706215Outer fold 9/14 | test 92116891Outer fold 10/14 | test 93300040Outer fold 11/14 | test 93392084Outer fold 12/14 | test 96496279Outer fold 13/14 | test 97532807Outer fold 14/14 | test 126377584
+
+Saved: DO concentration
+          Target           Model  Nodes  Rows        R2     RMSE
+DO concentration     Elastic Net     14 97353  0.824265 0.775377
+DO concentration             OLS     14 97353  0.823836 0.776324
+DO concentration           Ridge     14 97353  0.823040 0.778076
+DO concentration Graph-Laplacian     14 97353  0.822348 0.779595
+DO concentration      Spline GAM     14 97353  0.813785 0.798163
+DO concentration           Dummy     14 97353 -0.030153 1.877306
+          Target           Model  Nodes  Rows        R2     RMSE
+DO concentration     Elastic Net     14 97353  0.824265 0.775377
+DO concentration             OLS     14 97353  0.823836 0.776324
+DO concentration           Ridge     14 97353  0.823040 0.778076
+DO concentration Graph-Laplacian     14 97353  0.822348 0.779595
+DO concentration      Spline GAM     14 97353  0.813785 0.798163
+DO concentration           Dummy     14 97353 -0.030153 1.877306
+Saved master metrics.
+Prediction rows: 584,118
+Saved tuning results.
+
+FEATURE SETS CHOSEN (outer folds)
+
+          target           model      features  outer_folds
+DO concentration           Dummy    configured           14
+DO concentration     Elastic Net K=4 | reduced           14
+DO concentration Graph-Laplacian K=4 | reduced            9
+DO concentration Graph-Laplacian    K=4 | none            5
+DO concentration             OLS K=4 | reduced           14
+DO concentration           Ridge K=4 | reduced           14
+DO concentration      Spline GAM    K=4 | none           10
+DO concentration      Spline GAM K=4 | reduced            4
+Saved configs.
+
+R2 TABLE
+
+Model                Dummy  Elastic Net  Graph-Laplacian       OLS    Ridge  Spline GAM
+Target                                                                                 
+DO concentration -0.030153     0.824265         0.822348  0.823836  0.82304    0.813785
+
+RMSE TABLE
+
+Model                Dummy  Elastic Net  Graph-Laplacian       OLS     Ridge  Spline GAM
+Target                                                                                  
+DO concentration  1.877306     0.775377         0.779595  0.776324  0.778076    0.798163
+
+BEST CONVENTIONAL MODELS
+
+          Target       Model  Nodes  Rows       R2     RMSE
+DO concentration Elastic Net     14 97353 0.824265 0.775377
+
+================================================================================
+DO concentration
+================================================================================
+
+ Ridge
+    Parameters  Outer folds
+{'alpha': 0.3}           11
+{'alpha': 0.1}            3
+
+ Elastic Net
+                      Parameters  Outer folds
+{'alpha': 0.01, 'l1_ratio': 0.5}           14
+
+ Spline GAM
+                  Parameters  Outer folds
+{'n_knots': 4, 'alpha': 1.0}           12
+{'n_knots': 6, 'alpha': 1.0}            2
+
+ Random Forest
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Gradient Boosting
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+FINAL TABLE
+
+          Target           Model  Nodes  Rows        R2     RMSE
+DO concentration     Elastic Net     14 97353  0.824265 0.775377
+DO concentration             OLS     14 97353  0.823836 0.776324
+DO concentration           Ridge     14 97353  0.823040 0.778076
+DO concentration Graph-Laplacian     14 97353  0.822348 0.779595
+DO concentration      Spline GAM     14 97353  0.813785 0.798163
+DO concentration           Dummy     14 97353 -0.030153 1.877306
+Finished.
