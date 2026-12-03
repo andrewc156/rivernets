@@ -122,7 +122,8 @@ def compare_predictions(baseline, variant, metadata, dolores, resistance):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("experiment", choices=ARMS)
-    parser.add_argument("--targets", nargs="+", choices=TARGETS, default=TARGETS[:1])
+    parser.add_argument("--targets", nargs="+", choices=TARGETS, default=TARGETS,
+                        help="water-quality targets to run (default: all five)")
     parser.add_argument("--basins", nargs="+", choices=["whole", "upper"], default=["whole", "upper"])
     parser.add_argument("--splits", nargs="+", choices=["loo", "subbasin"], default=["loo", "subbasin"])
     parser.add_argument("--out", type=Path)

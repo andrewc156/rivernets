@@ -92,10 +92,10 @@ tmux new -d -s graph-huber '../.venv/bin/python run_graph_penalty_test.py huber'
 
 Each session can launch up to 42 single-threaded benchmark workers. Workers
 run different arms, targets, basins and splits concurrently. By default the
-three sessions have 40 jobs total. Each tests specific conductance in both
-basins under station and subbasin holdout, with nested tuning in every fold.
-To add pH or other targets, append `--targets 'Specific conductance' pH` and
-extend that list as needed. Use `--workers` to change a session's CPU budget.
+three sessions queue 200 jobs across all five water-quality targets. They test
+both basins under station and subbasin holdout, with nested tuning in every
+fold. For a smaller run, append `--targets 'Specific conductance' pH` or
+specify another subset. Use `--workers` to change a session's CPU budget.
 
 - `anchor` compares the usual graph, two strengths of offset shrinkage, and
   the same regression with offsets set to zero.
