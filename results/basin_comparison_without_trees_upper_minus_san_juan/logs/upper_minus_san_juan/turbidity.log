@@ -1,0 +1,152 @@
+Benchmark data: /home/achincea/rivernets/making_the_graph/rivernets-github/data/benchmark_data
+Results: /home/achincea/rivernets/making_the_graph/rivernets-github/results/basin_comparison_without_trees_upper_minus_san_juan/parts/upper_minus_san_juan/turbidity
+Feature selection: inner | search: two_stage | K: [1, 2, 4] | static: ['none', 'local_slope', 'reduced'] | inner stride: 1
+all_static_df.pkl FOUND
+fourier_interaction_df.pkl FOUND
+static_node_df.pkl FOUND
+all_static_df: (225339, 32)
+fourier_interaction_df: (225339, 43)
+static_node_df: (67401, 8)
+Graph settings loaded.
+Dam Glen Canyon: on the network (0.05 km)
+Dam Hoover: on the network (0.06 km)
+Dam Davis: on the network (0.18 km)
+Dam Parker: on the network (0.04 km)
+Dam Flaming Gorge: on the network (0.06 km)
+Dam Fontenelle: on the network (0.17 km)
+Dam Blue Mesa: off the network (18 km), skipped
+Dam Navajo: off the network (21 km), skipped
+Dam McPhee: off the network (67 km), skipped
+Dam Granby: off the network (116 km), skipped
+Dam Dillon: off the network (85 km), skipped
+Dam Theodore Roosevelt: on the network (0.08 km)
+Dam Coolidge: on the network (0.23 km)
+Basin: upper_minus_san_juan | 18 eligible monitoring nodes
+Graph lambda grid: [0.0001, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
+Graph averaging: top 1
+Graph hyperparameter choice: loo | varying columns: []
+Graph log-target candidates: []
+Graph-Laplacian: 6 weightings ['distance_only', 'area', 'width', 'slope', 'area_width', 'unweighted_compressed'] | 18 WQ nodes
+Detected temperature interaction terms: 16
+interaction_hsin1_ysin
+interaction_hsin1_ycos
+interaction_hcos1_ysin
+interaction_hcos1_ycos
+interaction_hsin2_ysin
+interaction_hsin2_ycos
+interaction_hcos2_ysin
+interaction_hcos2_ycos
+interaction_hsin3_ysin
+interaction_hsin3_ycos
+interaction_hcos3_ysin
+interaction_hcos3_ycos
+interaction_hsin4_ysin
+interaction_hsin4_ycos
+interaction_hcos4_ysin
+interaction_hcos4_ycos
+Temperature dataframe: (225339, 47)
+Water temperature OK | feature candidates: 10 | predictors in union: 36
+DO concentration OK | feature candidates: 9 | predictors in union: 21
+Specific conductance OK | feature candidates: 10 | predictors in union: 20
+pH OK | feature candidates: 9 | predictors in union: 20
+Turbidity OK | feature candidates: 9 | predictors in union: 19
+Ridge grid: [0.03, 0.1, 0.3, 1.0, 3.0, 10.0]
+Targets: ['Turbidity']
+Models: ['Dummy', 'OLS', 'Ridge', 'Elastic Net', 'Spline GAM', 'Graph-Laplacian']
+
+================================================================================
+STARTING: Turbidity
+================================================================================
+
+Target: Turbidity
+Nodes: 12
+Rows: 71,969
+Feature candidates: 9
+Outer fold 1/12 | test 67739434Outer fold 2/12 | test 81497938Outer fold 3/12 | test 82982643Outer fold 4/12 | test 83027786Outer fold 5/12 | test 83222751Outer fold 6/12 | test 84197086Outer fold 7/12 | test 88786999Outer fold 8/12 | test 90706215Outer fold 9/12 | test 93300040Outer fold 10/12 | test 93392084Outer fold 11/12 | test 96496279Outer fold 12/12 | test 97532807
+
+Saved: Turbidity
+   Target           Model  Nodes  Rows        R2       RMSE
+Turbidity           Ridge     12 71969  0.074530 251.863458
+Turbidity     Elastic Net     12 71969  0.074476 251.870747
+Turbidity Graph-Laplacian     12 71969  0.072733 252.107869
+Turbidity             OLS     12 71969  0.064994 253.157751
+Turbidity      Spline GAM     12 71969  0.037858 256.805087
+Turbidity           Dummy     12 71969 -0.011664 263.331026
+   Target           Model  Nodes  Rows        R2       RMSE
+Turbidity           Ridge     12 71969  0.074530 251.863458
+Turbidity     Elastic Net     12 71969  0.074476 251.870747
+Turbidity Graph-Laplacian     12 71969  0.072733 252.107869
+Turbidity             OLS     12 71969  0.064994 253.157751
+Turbidity      Spline GAM     12 71969  0.037858 256.805087
+Turbidity           Dummy     12 71969 -0.011664 263.331026
+Saved master metrics.
+Prediction rows: 431,814
+Saved tuning results.
+
+FEATURE SETS CHOSEN (outer folds)
+
+   target           model      features  outer_folds
+Turbidity           Dummy    configured           12
+Turbidity     Elastic Net K=4 | reduced           12
+Turbidity Graph-Laplacian K=4 | reduced           12
+Turbidity             OLS K=4 | reduced           12
+Turbidity           Ridge K=4 | reduced           12
+Turbidity      Spline GAM    K=4 | none            7
+Turbidity      Spline GAM K=4 | reduced            4
+Turbidity      Spline GAM K=2 | reduced            1
+Saved configs.
+
+R2 TABLE
+
+Model         Dummy  Elastic Net  Graph-Laplacian       OLS    Ridge  Spline GAM
+Target                                                                          
+Turbidity -0.011664     0.074476         0.072733  0.064994  0.07453    0.037858
+
+RMSE TABLE
+
+Model           Dummy  Elastic Net  Graph-Laplacian         OLS       Ridge  Spline GAM
+Target                                                                                 
+Turbidity  263.331026   251.870747       252.107869  253.157751  251.863458  256.805087
+
+BEST CONVENTIONAL MODELS
+
+   Target Model  Nodes  Rows      R2       RMSE
+Turbidity Ridge     12 71969 0.07453 251.863458
+
+================================================================================
+Turbidity
+================================================================================
+
+ Ridge
+    Parameters  Outer folds
+{'alpha': 3.0}           12
+
+ Elastic Net
+                      Parameters  Outer folds
+{'alpha': 1.0, 'l1_ratio': 0.75}           12
+
+ Spline GAM
+                   Parameters  Outer folds
+ {'n_knots': 6, 'alpha': 1.0}            8
+{'n_knots': 6, 'alpha': 10.0}            4
+
+ Random Forest
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Gradient Boosting
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+FINAL TABLE
+
+   Target           Model  Nodes  Rows        R2       RMSE
+Turbidity           Ridge     12 71969  0.074530 251.863458
+Turbidity     Elastic Net     12 71969  0.074476 251.870747
+Turbidity Graph-Laplacian     12 71969  0.072733 252.107869
+Turbidity             OLS     12 71969  0.064994 253.157751
+Turbidity      Spline GAM     12 71969  0.037858 256.805087
+Turbidity           Dummy     12 71969 -0.011664 263.331026
+Finished.

@@ -1,0 +1,52 @@
+Starting: upper_minus_san_juan / Water temperature (4 threads)
+Starting: upper_minus_san_juan / DO concentration (3 threads)
+Starting: upper_minus_san_juan / Specific conductance (3 threads)
+Starting: upper_minus_san_juan / pH (3 threads)
+Starting: upper_minus_san_juan / Turbidity (3 threads)
+merged 5 targets (5 parts) into results/basin_comparison_without_trees_upper_minus_san_juan/upper_minus_san_juan: 30 metric rows, 2,791,290 prediction rows
+Traceback (most recent call last):
+  File "/home/achincea/rivernets/making_the_graph/rivernets-github/compare_basin_runs.py", line 101, in <module>
+    summary, stations = compare_basins(args.whole, args.upper)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/achincea/rivernets/making_the_graph/rivernets-github/compare_basin_runs.py", line 44, in compare_basins
+    whole = pd.read_pickle(whole_dir / name)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/achincea/rivernets/making_the_graph/.venv/lib/python3.12/site-packages/pandas/io/pickle.py", line 235, in read_pickle
+    with get_handle(
+         ^^^^^^^^^^^
+  File "/home/achincea/rivernets/making_the_graph/.venv/lib/python3.12/site-packages/pandas/io/common.py", line 954, in get_handle
+    handle = open(handle, ioargs.mode)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'results/basin_comparison_without_trees/upper/do_concentration_predictions.pkl'
+# Comparison rerun 2026-12-04T04:36:45Z after restoring hidden reference predictions
+              target           model  upper_nodes  retained_nodes  retained_rows  upper_fit_upper_r2  upper_fit_retained_r2  retained_fit_retained_r2  retraining_delta_r2  upper_fit_upper_rmse  upper_fit_retained_rmse  retained_fit_retained_rmse  retraining_delta_rmse
+    DO concentration           Dummy           14              13          88917             -0.0302                -0.0323                   -0.0345              -0.0022                1.8773                   1.8693                      1.8713                 0.0020
+    DO concentration     Elastic Net           14              13          88917              0.8243                 0.8156                    0.8144              -0.0012                0.7754                   0.7899                      0.7926                 0.0026
+    DO concentration Graph-Laplacian           14              13          88917              0.8223                 0.8140                    0.8116              -0.0024                0.7796                   0.7935                      0.7985                 0.0050
+    DO concentration             OLS           14              13          88917              0.8238                 0.8152                    0.8138              -0.0014                0.7763                   0.7908                      0.7939                 0.0031
+    DO concentration           Ridge           14              13          88917              0.8230                 0.8147                    0.8144              -0.0003                0.7781                   0.7920                      0.7926                 0.0007
+    DO concentration      Spline GAM           14              13          88917              0.8138                 0.8101                    0.8107               0.0006                0.7982                   0.8017                      0.8005                -0.0012
+Specific conductance           Dummy           21              18         108999             -0.0708                -0.0856                   -0.0803               0.0053              480.0125                 491.4366                    490.2363                -1.2003
+Specific conductance     Elastic Net           21              18         108999             -0.1480                -0.1285                    0.0878               0.2162              497.0240                 501.0486                    450.4919               -50.5566
+Specific conductance Graph-Laplacian           21              18         108999              0.4523                 0.4081                    0.4327               0.0246              343.2982                 362.8864                    355.2550                -7.6315
+Specific conductance             OLS           21              18         108999             -0.1798                -0.1678                   -0.0522               0.1156              503.8610                 509.6959                    483.8144               -25.8815
+Specific conductance           Ridge           21              18         108999             -0.1416                -0.1214                    0.0872               0.2085              495.6286                 499.4679                    450.6437               -48.8241
+Specific conductance      Spline GAM           21              18         108999             -0.1580                -0.2107                   -0.0379               0.1728              499.1843                 518.9798                    480.5201               -38.4597
+           Turbidity           Dummy           16              12          71969             -0.0283                -0.2284                   -0.0117               0.2167              587.3971                 290.1655                    263.3310               -26.8344
+           Turbidity     Elastic Net           16              12          71969              0.1448                -0.1769                    0.0745               0.2513              535.6795                 284.0189                    251.8707               -32.1481
+           Turbidity Graph-Laplacian           16              12          71969              0.1428                -0.0739                    0.0727               0.1467              536.3119                 271.3160                    252.1079               -19.2081
+           Turbidity             OLS           16              12          71969              0.1387                -0.2185                    0.0650               0.2835              537.5895                 289.0020                    253.1578               -35.8443
+           Turbidity           Ridge           16              12          71969              0.1458                -0.1646                    0.0745               0.2391              535.3813                 282.5313                    251.8635               -30.6678
+           Turbidity      Spline GAM           16              12          71969              0.0642                -0.3537                    0.0379               0.3916              560.3538                 304.6142                    256.8051               -47.8091
+   Water temperature           Dummy           21              18         108999             -0.0336                -0.0381                   -0.0404              -0.0023                7.3122                   7.2926                      7.3007                 0.0081
+   Water temperature     Elastic Net           21              18         108999              0.9011                 0.8990                    0.8986              -0.0004                2.2623                   2.2746                      2.2792                 0.0047
+   Water temperature Graph-Laplacian           21              18         108999              0.8883                 0.8844                    0.8858               0.0014                2.4038                   2.4333                      2.4187                -0.0146
+   Water temperature             OLS           21              18         108999              0.9006                 0.8983                    0.8978              -0.0006                2.2673                   2.2824                      2.2887                 0.0063
+   Water temperature           Ridge           21              18         108999              0.9014                 0.8997                    0.8992              -0.0005                2.2581                   2.2663                      2.2724                 0.0061
+   Water temperature      Spline GAM           21              18         108999              0.8632                 0.8598                   -1.1485              -2.0083                2.6606                   2.6803                     10.4915                 7.8112
+                  pH           Dummy           16              12          86331             -0.0303                -0.0508                   -0.0517              -0.0009                0.2465                   0.2298                      0.2299                 0.0001
+                  pH     Elastic Net           16              12          86331              0.0470                 0.0552                   -0.0086              -0.0638                0.2371                   0.2179                      0.2251                 0.0072
+                  pH Graph-Laplacian           16              12          86331              0.1016                 0.1682                    0.2319               0.0637                0.2302                   0.2044                      0.1964                -0.0080
+                  pH             OLS           16              12          86331              0.0056                 0.0270                   -0.0964              -0.1234                0.2422                   0.2211                      0.2347                 0.0136
+                  pH           Ridge           16              12          86331              0.0095                 0.0186                    0.0045              -0.0141                0.2417                   0.2221                      0.2236                 0.0016
+                  pH      Spline GAM           16              12          86331             -0.0618                -0.0531                    0.2274               0.2805                0.2502                   0.2300                      0.1970                -0.0330
