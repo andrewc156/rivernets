@@ -1,0 +1,12 @@
+Starting: upper_minus_san_juan / Water temperature (10 threads)
+Starting: upper_minus_san_juan / DO concentration (10 threads)
+Starting: upper_minus_san_juan / Specific conductance (10 threads)
+Starting: upper_minus_san_juan / pH (9 threads)
+Starting: upper_minus_san_juan / Turbidity (9 threads)
+merged 5 targets (5 parts) into results/basin_comparison_gb_only_upper_minus_san_juan/upper_minus_san_juan: 5 metric rows, 465,215 prediction rows
+              target             model  upper_nodes  retained_nodes  retained_rows  upper_fit_upper_r2  upper_fit_retained_r2  retained_fit_retained_r2  retraining_delta_r2  upper_fit_upper_rmse  upper_fit_retained_rmse  retained_fit_retained_rmse  retraining_delta_rmse
+    DO concentration Gradient Boosting           14              13          88917              0.8407                 0.8333                    0.8373               0.0040                0.7382                   0.7512                      0.7421                -0.0091
+Specific conductance Gradient Boosting           21              18         108999             -0.3432                -0.3220                   -0.0302               0.2919              537.6164                 542.3154                    478.7241               -63.5913
+           Turbidity Gradient Boosting           16              12          71969              0.3293                 0.0552                    0.1323               0.0772              474.3916                 254.4829                    243.8699               -10.6130
+   Water temperature Gradient Boosting           21              18         108999              0.9131                 0.9163                    0.9014              -0.0150                2.1206                   2.0703                      2.2479                 0.1777
+                  pH Gradient Boosting           16              12          86331              0.2518                 0.2290                    0.4035               0.1746                0.2101                   0.1968                      0.1731                -0.0237

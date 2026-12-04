@@ -1,0 +1,136 @@
+Benchmark data: /home/achincea/rivernets/making_the_graph/rivernets-github/data/benchmark_data
+Results: /home/achincea/rivernets/making_the_graph/rivernets-github/results/basin_comparison_gb_only_upper_minus_san_juan/parts/upper_minus_san_juan/water_temperature
+Feature selection: inner | search: two_stage | K: [1, 2, 4] | static: ['none', 'local_slope', 'reduced'] | inner stride: 1
+all_static_df.pkl FOUND
+fourier_interaction_df.pkl FOUND
+static_node_df.pkl FOUND
+all_static_df: (225339, 32)
+fourier_interaction_df: (225339, 43)
+static_node_df: (67401, 8)
+Graph settings loaded.
+Dam Glen Canyon: on the network (0.05 km)
+Dam Hoover: on the network (0.06 km)
+Dam Davis: on the network (0.18 km)
+Dam Parker: on the network (0.04 km)
+Dam Flaming Gorge: on the network (0.06 km)
+Dam Fontenelle: on the network (0.17 km)
+Dam Blue Mesa: off the network (18 km), skipped
+Dam Navajo: off the network (21 km), skipped
+Dam McPhee: off the network (67 km), skipped
+Dam Granby: off the network (116 km), skipped
+Dam Dillon: off the network (85 km), skipped
+Dam Theodore Roosevelt: on the network (0.08 km)
+Dam Coolidge: on the network (0.23 km)
+Basin: upper_minus_san_juan | 18 eligible monitoring nodes
+Graph lambda grid: [0.0001, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0, 30.0, 100.0]
+Graph averaging: top 1
+Graph hyperparameter choice: loo | varying columns: []
+Graph log-target candidates: []
+Graph-Laplacian: 6 weightings ['distance_only', 'area', 'width', 'slope', 'area_width', 'unweighted_compressed'] | 18 WQ nodes
+Detected temperature interaction terms: 16
+interaction_hsin1_ysin
+interaction_hsin1_ycos
+interaction_hcos1_ysin
+interaction_hcos1_ycos
+interaction_hsin2_ysin
+interaction_hsin2_ycos
+interaction_hcos2_ysin
+interaction_hcos2_ycos
+interaction_hsin3_ysin
+interaction_hsin3_ycos
+interaction_hcos3_ysin
+interaction_hcos3_ycos
+interaction_hsin4_ysin
+interaction_hsin4_ycos
+interaction_hcos4_ysin
+interaction_hcos4_ycos
+Temperature dataframe: (225339, 47)
+Water temperature OK | feature candidates: 10 | predictors in union: 36
+DO concentration OK | feature candidates: 9 | predictors in union: 21
+Specific conductance OK | feature candidates: 10 | predictors in union: 20
+pH OK | feature candidates: 9 | predictors in union: 20
+Turbidity OK | feature candidates: 9 | predictors in union: 19
+Ridge grid: [0.03, 0.1, 0.3, 1.0, 3.0, 10.0]
+Targets: ['Water temperature']
+Models: ['Gradient Boosting']
+
+================================================================================
+STARTING: Water temperature
+================================================================================
+
+Target: Water temperature
+Nodes: 18
+Rows: 108,999
+Feature candidates: 10
+Outer fold 1/18 | test 47787846Outer fold 2/18 | test 58738608Outer fold 3/18 | test 67739434Outer fold 4/18 | test 75465016Outer fold 5/18 | test 81497938Outer fold 6/18 | test 82982643Outer fold 7/18 | test 83027786Outer fold 8/18 | test 83222751Outer fold 9/18 | test 84197086Outer fold 10/18 | test 88786999Outer fold 11/18 | test 90706215Outer fold 12/18 | test 92116891Outer fold 13/18 | test 93300040Outer fold 14/18 | test 93392084Outer fold 15/18 | test 96496279Outer fold 16/18 | test 96751415Outer fold 17/18 | test 97532807Outer fold 18/18 | test 110911305
+
+Saved: Water temperature
+           Target             Model  Nodes   Rows       R2     RMSE
+Water temperature Gradient Boosting     18 108999 0.901365 2.247943
+           Target             Model  Nodes   Rows       R2     RMSE
+Water temperature Gradient Boosting     18 108999 0.901365 2.247943
+Saved master metrics.
+Prediction rows: 108,999
+Saved tuning results.
+
+FEATURE SETS CHOSEN (outer folds)
+
+           target             model      features  outer_folds
+Water temperature Gradient Boosting    configured           10
+Water temperature Gradient Boosting K=4 | reduced            4
+Water temperature Gradient Boosting K=1 | reduced            3
+Water temperature Gradient Boosting K=2 | reduced            1
+Saved configs.
+
+R2 TABLE
+
+Model              Gradient Boosting
+Target                              
+Water temperature           0.901365
+
+RMSE TABLE
+
+Model              Gradient Boosting
+Target                              
+Water temperature           2.247943
+
+BEST CONVENTIONAL MODELS
+
+           Target             Model  Nodes   Rows       R2     RMSE
+Water temperature Gradient Boosting     18 108999 0.901365 2.247943
+
+================================================================================
+Water temperature
+================================================================================
+
+ Ridge
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Elastic Net
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Spline GAM
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Random Forest
+Empty DataFrame
+Columns: [Parameters, Outer folds]
+Index: []
+
+ Gradient Boosting
+                                                                              Parameters  Outer folds
+{'learning_rate': 0.05, 'max_iter': 200, 'max_leaf_nodes': 15, 'l2_regularization': 0.0}            7
+ {'learning_rate': 0.1, 'max_iter': 200, 'max_leaf_nodes': 15, 'l2_regularization': 1.0}            7
+{'learning_rate': 0.05, 'max_iter': 300, 'max_leaf_nodes': 31, 'l2_regularization': 1.0}            4
+
+FINAL TABLE
+
+           Target             Model  Nodes   Rows       R2     RMSE
+Water temperature Gradient Boosting     18 108999 0.901365 2.247943
+Finished.
