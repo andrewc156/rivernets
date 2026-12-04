@@ -2,6 +2,11 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+basins=(whole upper)
+if [[ ${1:-} == --upper-minus-san-juan ]]; then
+    basins=(upper_minus_san_juan)
+    shift
+fi
 scope=all
 models=""
 case ${1:-} in
@@ -15,12 +20,16 @@ case ${1:-} in
         ;;
 esac
 if (( $# > 1 )) || [[ ${1:-} == -* ]]; then
-    echo "Usage: bash run_basin_comparison.sh [--graph-only | --gb-only | --rf-only | --without-trees] [output-directory]" >&2
+    echo "Usage: bash run_basin_comparison.sh [--upper-minus-san-juan] [--graph-only | --gb-only | --rf-only | --without-trees] [output-directory]" >&2
     exit 2
 fi
 default_run_dir=results/basin_comparison
 if [[ "$scope" != all ]]; then
     default_run_dir+="_${scope//-/_}"
+fi
+if [[ ${basins[0]} == upper_minus_san_juan ]]; then
+    reference_dir="$default_run_dir/upper"
+    default_run_dir+="_upper_minus_san_juan"
 fi
 run_dir=${1:-$default_run_dir}
 python=${PYTHON:-python}
@@ -63,7 +72,7 @@ pending_basins=()
 pending_targets=()
 job_count=0
 
-for basin in whole upper; do
+for basin in "${basins[@]}"; do
     part_dir="$run_dir/parts/$basin"
     log_dir="$run_dir/logs/$basin"
     mkdir -p "$part_dir" "$log_dir"
@@ -126,8 +135,14 @@ if (( failed )); then
     exit 1
 fi
 
-for basin in whole upper; do
+for basin in "${basins[@]}"; do
     "$python" merge_target_parts.py "$run_dir/$basin" "$run_dir/parts/$basin"
 done
 
+if [[ ${basins[0]} == upper_minus_san_juan ]]; then
+    if [[ -f "$reference_dir/benchmark_config.json" ]]; then
+        "$python" compare_basin_runs.py "$reference_dir" "$run_dir/upper_minus_san_juan" --out-dir "$run_dir"
+    fi
+    exit 0
+fi
 "$python" compare_basin_runs.py "$run_dir/whole" "$run_dir/upper" --out-dir "$run_dir"

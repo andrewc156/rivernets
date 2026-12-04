@@ -23,8 +23,8 @@ RANDOM_STATE = 42
 
 BENCHMARK_DIR = Path("data/benchmark_data")
 BASIN = os.environ.get("BENCHMARK_BASIN", "whole")
-if BASIN not in ("whole", "upper"):
-    raise ValueError("BENCHMARK_BASIN must be 'whole' or 'upper'")
+if BASIN not in ("whole", "upper", "upper_minus_san_juan"):
+    raise ValueError("BENCHMARK_BASIN must be whole, upper, or upper_minus_san_juan")
 GRAPH_PENALTY_TEST = os.environ.get("BENCHMARK_GRAPH_PENALTY_TEST", "")
 if GRAPH_PENALTY_TEST not in (
     "", "covariates", "anchor-0.01", "anchor-0.1", "mixing-pairwise", "mixing-half",
@@ -277,8 +277,8 @@ elif FEATURE_SELECTION == "fixed":
 else:
     _default_results = "results/benchmark_results_inner_fs"
 
-if BASIN == "upper":
-    _default_results += "_upper"
+if BASIN != "whole":
+    _default_results += "_" + BASIN
 if GRAPH_PENALTY_TEST:
     _default_results += f"_{GRAPH_PENALTY_TEST}"
 
@@ -686,12 +686,15 @@ if GRAPH_PENALTY_TEST.startswith("huber-"):
     HUBER_GEOMETRY = huber_reach_geometry(_G_master, GRAPH_NODES)
     HUBER_THRESHOLD = float(GRAPH_PENALTY_TEST.removeprefix("huber-"))
 
-if BASIN == "upper":
+if BASIN != "whole":
     # Use the report's partition (Lees Ferry is in the excluded group).
     # Eliminate excluded offsets by a Schur complement. This preserves the
     # graph penalty and its scale on the retained nodes without fitting any
     # lower-basin station offsets or using their observations.
-    keep = np.array([NODE_SUBBASIN[n] != "Lower Colorado + Verde" for n in GRAPH_NODES])
+    excluded_groups = {"Lower Colorado + Verde"}
+    if BASIN == "upper_minus_san_juan":
+        excluded_groups.add("San Juan")
+    keep = np.array([NODE_SUBBASIN[n] not in excluded_groups for n in GRAPH_NODES])
     retained = np.flatnonzero(keep)
     excluded = np.flatnonzero(~keep)
     for name, penalty in EFFECTIVE_LAPLACIANS.items():
@@ -2413,7 +2416,7 @@ def benchmark_target_nested_loo(
             GRAPH_MODEL_NAME
         ]
 
-    if BASIN == "upper":
+    if BASIN != "whole":
         df = df.loc[df[node_col].isin(GRAPH_NODES)]
 
     # every candidate is fitted on the same rows

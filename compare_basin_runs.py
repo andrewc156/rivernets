@@ -13,8 +13,9 @@ from compare_runs import r2_equal, station_means
 def compare_basins(whole_dir, upper_dir):
     whole_config = json.loads((whole_dir / "benchmark_config.json").read_text())
     upper_config = json.loads((upper_dir / "benchmark_config.json").read_text())
-    if (whole_config["basin"], upper_config["basin"]) != ("whole", "upper"):
-        raise ValueError("Expected a whole-basin run followed by an upper-basin run")
+    scopes = (whole_config["basin"], upper_config["basin"])
+    if scopes not in (("whole", "upper"), ("upper", "upper_minus_san_juan")):
+        raise ValueError(f"Unsupported basin comparison: {scopes}")
     split = whole_config["graph_laplacian"]
     if split["split"] != "loo" or split["time_split"] != "off":
         raise ValueError("This comparison expects leave-one-node-out folds")
@@ -82,7 +83,13 @@ def compare_basins(whole_dir, upper_dir):
                     "retraining_delta_rmse": after - before,
                 })
 
-    return pd.DataFrame(rows), pd.DataFrame(station_rows)
+    summary, details = pd.DataFrame(rows), pd.DataFrame(station_rows)
+    if scopes[0] == "upper":
+        def scope_label(column):
+            return column.replace("upper", "retained").replace("whole", "upper")
+        summary = summary.rename(columns=scope_label)
+        details = details.rename(columns=scope_label)
+    return summary, details
 
 
 if __name__ == "__main__":

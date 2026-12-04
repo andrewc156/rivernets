@@ -112,3 +112,20 @@ under `results/graph_penalty_tests/<experiment>/`. The scores pair identical
 held-out rows and include a sensitivity check that removes Dolores near Cisco
 from scoring. Rerun the same command to reuse completed jobs. Use `--out` for
 a fresh directory after code or data changes.
+
+### Upper Basin excluding the San Juan
+
+Pass `--upper-minus-san-juan` before the model option to train and score only
+on the remaining Upper Basin nodes. The driver runs all five targets concurrently
+when the CPU budget permits. For example, run these from the project directory
+on the server, splitting its 128 threads across independent model groups:
+
+```sh
+tmux new -d -s minus-sj-nontrees 'CPU_BUDGET=16 PYTHON=../.venv/bin/python bash run_basin_comparison.sh --upper-minus-san-juan --without-trees'
+tmux new -d -s minus-sj-gb 'CPU_BUDGET=56 PYTHON=../.venv/bin/python bash run_basin_comparison.sh --upper-minus-san-juan --gb-only'
+tmux new -d -s minus-sj-rf 'CPU_BUDGET=56 PYTHON=../.venv/bin/python bash run_basin_comparison.sh --upper-minus-san-juan --rf-only'
+```
+
+Each group writes a separate results directory ending in `_upper_minus_san_juan`.
+When the corresponding Upper Basin benchmark is present, the driver also compares
+the two fits on identical retained observations in `comparison.csv`.
