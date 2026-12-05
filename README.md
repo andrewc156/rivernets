@@ -129,3 +129,37 @@ tmux new -d -s minus-sj-rf 'CPU_BUDGET=56 PYTHON=../.venv/bin/python bash run_ba
 Each group writes a separate results directory ending in `_upper_minus_san_juan`.
 When the corresponding Upper Basin benchmark is present, the driver also compares
 the two fits on identical retained observations in `comparison.csv`.
+
+### Upper Basin specific conductance experiments
+
+After pulling the repository, run both sessions from `making_the_graph`:
+
+```sh
+tmux new -d -s sc-flow '../.venv/bin/python run_sc_experiment.py discharge --cpus 64'
+tmux new -d -s sc-rock '../.venv/bin/python run_sc_experiment.py geology --cpus 64'
+```
+
+Both runs use the Upper Basin including the San Juan, nested one-node holdouts,
+and equal node weights. The CPU budgets are ceilings. Arms and inner validation
+folds run concurrently, with single-threaded linear algebra. Each arm has
+its own run.log, predictions, tuning choices and completion marker under
+`results/sc_experiments/<experiment>/<arm>/`. A rerun skips completed arms.
+
+* **Discharge** compares no discharge, a required shared discharge slope, and
+  a shared slope with optional graph-smoothed node deviations selected in inner
+  validation. All three use the same 18 flow-gauged nodes and hours with positive
+  discharge. The predictor is log discharge minus the site's mean log discharge
+  over its available record. This is a retrospective ungauged-chemistry test
+  with measured flow available at the prediction site.
+* **Geology** uses the full 21-node conductance sample. The comparison arm can
+  select the original graph or a geology-adjusted version by inner validation.
+  On effective monitoring-node links after basin reduction, multiply link weight
+  by `0.5 + 0.5 * exp(-0.5 * d2)`, where d2 is the mean squared difference in
+  rock sulfur and calcium oxide standardized across eligible graph nodes.
+  Restore the original Laplacian trace before tuning. Only known static
+  watershed attributes enter these weights.
+
+Each experiment writes `metrics.csv` (pooled NSE, within-station NSE, original
+KGE, RMSE and predicted-minus-observed bias) and `station_metrics.csv`. The
+Dolores sensitivity excludes that site only during scoring. Compare arms within
+an experiment because discharge availability changes the evaluation sample.

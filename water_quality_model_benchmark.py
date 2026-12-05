@@ -28,7 +28,7 @@ if BASIN not in ("whole", "upper", "upper_minus_san_juan"):
 GRAPH_PENALTY_TEST = os.environ.get("BENCHMARK_GRAPH_PENALTY_TEST", "")
 if GRAPH_PENALTY_TEST not in (
     "", "covariates", "anchor-0.01", "anchor-0.1", "mixing-pairwise", "mixing-half",
-    "huber-0.25", "huber-0.75",
+    "huber-0.25", "huber-0.75", "geology",
 ):
     raise ValueError(f"Unknown graph penalty test: {GRAPH_PENALTY_TEST}")
 
@@ -211,8 +211,8 @@ if YEAR_EFFECT not in ("", "wy", "month"):
     raise ValueError("BENCHMARK_YEAR_EFFECT must be '', 'wy' or 'month'")
 NEIGHBOUR_K = 3
 NEIGHBOUR_COL = "nbr_anom"
-if DISCHARGE_MODE not in ("", "baseline", "on"):
-    raise ValueError("BENCHMARK_DISCHARGE must be '', 'baseline' or 'on'")
+if DISCHARGE_MODE not in ("", "baseline", "on", "required"):
+    raise ValueError("BENCHMARK_DISCHARGE must be '', 'baseline', 'on' or 'required'")
 
 # Held-out time period (opt-in): BENCHMARK_TIME_SPLIT=YYYY-MM-DD keeps the
 # leave-one-station-out folds but also splits in time: every model (and its
@@ -706,6 +706,23 @@ if BASIN != "whole":
     GRAPH_NODES = [GRAPH_NODES[i] for i in retained]
     GRAPH_NODE_INDEX = {int(node): i for i, node in enumerate(GRAPH_NODES)}
 
+if GRAPH_PENALTY_TEST == "geology":
+    # Attributes exist at monitored nodes, so adjust effective links after basin reduction.
+    attributes = pd.read_csv(BENCHMARK_DIR / "upstream_attributes.csv").set_index("node")
+    rock = attributes.loc[GRAPH_NODES, ["ws_sulfur", "ws_cao"]].to_numpy()
+    if not np.isfinite(rock).all() or (rock.std(axis=0) == 0).any():
+        raise ValueError("Incomplete or constant watershed geology attributes")
+    differences = (rock[:, None, :] - rock[None, :, :]) / rock.std(axis=0)
+    similarity = 0.5 + 0.5 * np.exp(-0.5 * np.mean(differences ** 2, axis=2))
+    for scheme, original in list(EFFECTIVE_LAPLACIANS.items()):
+        weights = -original.copy()
+        np.fill_diagonal(weights, 0)
+        if weights.min() < -1e-10:
+            raise ValueError(f"{scheme} is not a pairwise Laplacian")
+        weights = np.maximum(weights, 0) * similarity
+        adjusted = np.diag(weights.sum(axis=1)) - weights
+        EFFECTIVE_LAPLACIANS[scheme + "_geology"] = adjusted * (original.trace() / adjusted.trace())
+
 if GRAPH_PENALTY_TEST.startswith("anchor-"):
     anchor = float(GRAPH_PENALTY_TEST.removeprefix("anchor-"))
     EFFECTIVE_LAPLACIANS = {
@@ -775,6 +792,7 @@ if GRAPH_SELECT not in ("loo", "reml"):
 # so a station's seasonal amplitude and phase are borrowed from its neighbours.
 # lambda_v has its own grid. Such feature sets are named "<set> | vary".
 VARYING_SETS = {
+    "discharge": ["q_anom"],
     "annual": ["doy_sin_1", "doy_cos_1"],
     "daily": ["hour_sin_1", "hour_cos_1"],
 }
@@ -1024,10 +1042,22 @@ def _graph_inner_scores(stats, vidx=()):
     """Mean per-node inner-LOO MSE for every (scheme, lambda, lambda_beta[, lambda_v])."""
     train_nodes = sorted(stats)
     totals = defaultdict(float)
-    for val_node in train_nodes:
+    def score_fold(val_node):
         tm = _graph_train_moments(stats, [n for n in train_nodes if n != val_node])
-        for key, model in _graph_settings(tm, vidx):
-            totals[key] += _graph_node_mse(stats[val_node], model, val_node)
+        return {key: _graph_node_mse(stats[val_node], model, val_node)
+                for key, model in _graph_settings(tm, vidx)}
+
+    jobs = int(os.environ.get("BENCHMARK_GRAPH_INNER_JOBS", "1"))
+    if jobs > 1:
+        from joblib import Parallel, delayed
+        folds = Parallel(n_jobs=min(jobs, len(train_nodes)), backend="loky")(
+            delayed(score_fold)(node) for node in train_nodes
+        )
+    else:
+        folds = map(score_fold, train_nodes)
+    for fold in folds:
+        for key, mse in fold.items():
+            totals[key] += mse
     return {k: t / len(train_nodes) for k, t in totals.items()}
 
 
@@ -1635,9 +1665,9 @@ if DISCHARGE_MODE:
             f"  {target:<22} stations {len(per_node):>2} | rows {len(used):>7,} | "
             f"rows per station min {per_node.min():,}, median {int(per_node.median()):,}"
         )
-        if DISCHARGE_MODE == "on":
+        if DISCHARGE_MODE in ("on", "required"):
             cfg["candidates"] = {
-                **cfg["candidates"],
+                **(cfg["candidates"] if DISCHARGE_MODE == "on" else {}),
                 **{f"{name} + Q": [*features, "q_anom"]
                    for name, features in cfg["candidates"].items()}
             }
