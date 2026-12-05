@@ -1,0 +1,12 @@
+Starting: upper_minus_san_juan / Water temperature (10 threads)
+Starting: upper_minus_san_juan / DO concentration (10 threads)
+Starting: upper_minus_san_juan / Specific conductance (10 threads)
+Starting: upper_minus_san_juan / pH (9 threads)
+Starting: upper_minus_san_juan / Turbidity (9 threads)
+merged 5 targets (5 parts) into results/basin_comparison_rf_only_upper_minus_san_juan/upper_minus_san_juan: 5 metric rows, 465,215 prediction rows
+              target         model  upper_nodes  retained_nodes  retained_rows  upper_fit_upper_r2  upper_fit_retained_r2  retained_fit_retained_r2  retraining_delta_r2  upper_fit_upper_rmse  upper_fit_retained_rmse  retained_fit_retained_rmse  retraining_delta_rmse
+    DO concentration Random Forest           14              13          88917              0.8404                 0.8331                    0.8418               0.0087                0.7390                   0.7517                      0.7318                -0.0199
+Specific conductance Random Forest           21              18         108999             -0.1988                -0.1469                   -0.1854              -0.0385              507.8926                 505.1303                    513.5304                 8.4000
+           Turbidity Random Forest           16              12          71969              0.1050                -0.1834                    0.0148               0.1982              548.0141                 284.8112                    259.8640               -24.9472
+   Water temperature Random Forest           21              18         108999              0.8918                 0.8964                    0.8728              -0.0236                2.3662                   2.3042                      2.5527                 0.2485
+                  pH Random Forest           16              12          86331             -0.0286                 0.1163                    0.0240              -0.0923                0.2463                   0.2107                      0.2214                 0.0107
