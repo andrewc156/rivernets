@@ -1,0 +1,7 @@
+          arm            subset  nodes  rows    nse  kge_2009  within_station_nse  rmse_uS_cm  bias_uS_cm
+     baseline               all     18 73874 0.2110    0.3401              0.0706    412.0363     10.6890
+     baseline excluding_dolores     17 69243 0.2536    0.5610              0.1329    290.3090     68.6592
+ shared_slope               all     18 73874 0.2607    0.3855              0.1958    398.8322    -11.8466
+ shared_slope excluding_dolores     17 69243 0.3293    0.6071              0.3090    275.2021     45.4977
+varying_slope               all     18 73874 0.2958    0.4033              0.2592    389.2525     10.1299
+varying_slope excluding_dolores     17 69243 0.4001    0.6477              0.5053    260.2739     68.7670

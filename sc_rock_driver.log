@@ -1,0 +1,5 @@
+     arm            subset  nodes   rows    nse  kge_2009  within_station_nse  rmse_uS_cm  bias_uS_cm
+baseline               all     21 125375 0.4523    0.4850              0.2063    343.2982    -18.7980
+baseline excluding_dolores     20 119463 0.6278    0.7403              0.3949    199.8374     28.6098
+adjusted               all     21 125375 0.4556    0.4882              0.2063    342.2695    -20.9701
+adjusted excluding_dolores     20 119463 0.6316    0.7432              0.3949    198.8158     26.1567
