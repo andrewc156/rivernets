@@ -1,0 +1,18 @@
+Starting: whole / Water temperature (7 threads)
+Starting: whole / DO concentration (7 threads)
+Starting: whole / Specific conductance (7 threads)
+Starting: whole / pH (7 threads)
+Starting: whole / Turbidity (6 threads)
+Starting: upper / Water temperature (6 threads)
+Starting: upper / DO concentration (6 threads)
+Starting: upper / Specific conductance (6 threads)
+Starting: upper / pH (6 threads)
+Starting: upper / Turbidity (6 threads)
+merged 5 targets (5 parts) into results/basin_comparison_rf_only/whole: 5 metric rows, 616,421 prediction rows
+merged 5 targets (5 parts) into results/basin_comparison_rf_only/upper: 5 metric rows, 536,619 prediction rows
+              target         model  whole_nodes  upper_nodes  upper_rows  whole_fit_whole_r2  whole_fit_upper_r2  upper_fit_upper_r2  retraining_delta_r2  whole_fit_whole_rmse  whole_fit_upper_rmse  upper_fit_upper_rmse  retraining_delta_rmse
+    DO concentration Random Forest           17           14       97353              0.6845              0.8367              0.8404               0.0037                0.9962                0.7475                0.7390                -0.0085
+Specific conductance Random Forest           24           21      125375             -0.1740             -0.1216             -0.1988              -0.0772              480.6684              491.2665              507.8926                16.6261
+           Turbidity Random Forest           17           16       86604              0.0996              0.0961              0.1050               0.0088              534.7879              550.7137              548.0141                -2.6996
+   Water temperature Random Forest           24           21      125375              0.7579              0.8672              0.8918               0.0246                3.4876                2.6214                2.3662                -0.2552
+                  pH Random Forest           19           16      101912             -0.2685             -0.0429             -0.0286               0.0143                0.2669                0.2480                0.2463                -0.0017
