@@ -67,7 +67,12 @@ if INNER_STRIDE < 1:
 #               so it is the paired baseline for "on"
 #   "on"        same rows; every feature candidate is offered with and without
 #               the discharge anomaly, chosen in the inner loop
+#   "required"  include the discharge anomaly in every feature candidate
 DISCHARGE_MODE = os.environ.get("BENCHMARK_DISCHARGE", "")
+# "baseline" / "on" both require flow at the same node at t and t-24 hours.
+# Only "on" adds the log change as a shared coefficient to every candidate.
+DISCHARGE_CHANGE = os.environ.get("BENCHMARK_DISCHARGE_CHANGE", "")
+DISCHARGE_REFERENCE = os.environ.get("BENCHMARK_DISCHARGE_REFERENCE", "")
 
 # Neighbour readings (opt-in): BENCHMARK_NEIGHBOUR=on adds the feature nbr_anom,
 # the same-hour anomaly of the target at the nearest gauged stations, to every
@@ -213,6 +218,12 @@ NEIGHBOUR_K = 3
 NEIGHBOUR_COL = "nbr_anom"
 if DISCHARGE_MODE not in ("", "baseline", "on", "required"):
     raise ValueError("BENCHMARK_DISCHARGE must be '', 'baseline', 'on' or 'required'")
+if DISCHARGE_CHANGE not in ("", "baseline", "on"):
+    raise ValueError("BENCHMARK_DISCHARGE_CHANGE must be '', 'baseline' or 'on'")
+if DISCHARGE_CHANGE and DISCHARGE_MODE not in ("baseline", "required"):
+    raise ValueError("Discharge-change comparisons require baseline or required discharge mode")
+if DISCHARGE_CHANGE == "on" and DISCHARGE_MODE != "required":
+    raise ValueError("The 24-hour discharge change requires current discharge in every candidate")
 
 # Held-out time period (opt-in): BENCHMARK_TIME_SPLIT=YYYY-MM-DD keeps the
 # leave-one-station-out folds but also splits in time: every model (and its
@@ -225,6 +236,10 @@ if DISCHARGE_MODE not in ("", "baseline", "on", "required"):
 TIME_SPLIT = os.environ.get("BENCHMARK_TIME_SPLIT", "")
 TIME_SPLIT_MIN_HOURS = int(os.environ.get("BENCHMARK_TIME_SPLIT_MIN_HOURS", "720"))
 TIME_CUTOFF = pd.Timestamp(TIME_SPLIT, tz="UTC") if TIME_SPLIT else None
+if DISCHARGE_REFERENCE not in ("", "pre_cutoff"):
+    raise ValueError("BENCHMARK_DISCHARGE_REFERENCE must be '' or 'pre_cutoff'")
+if DISCHARGE_REFERENCE and (not DISCHARGE_MODE or TIME_CUTOFF is None):
+    raise ValueError("A pre-cutoff discharge reference requires discharge and a time cutoff")
 
 # Outer split (opt-in), BENCHMARK_SPLIT:
 #   loo (default)     leave one station out: each station is predicted by a
@@ -277,6 +292,10 @@ elif FEATURE_SELECTION == "fixed":
 else:
     _default_results = "results/benchmark_results_inner_fs"
 
+if DISCHARGE_CHANGE:
+    _default_results += f"_change24h_{DISCHARGE_CHANGE}"
+if DISCHARGE_REFERENCE:
+    _default_results += f"_discharge_{DISCHARGE_MODE}_{DISCHARGE_REFERENCE}"
 if BASIN != "whole":
     _default_results += "_" + BASIN
 if GRAPH_PENALTY_TEST:
@@ -1015,7 +1034,7 @@ def _graph_node_mse(stat, model, node):
     return max(float(stat["mean_y2"] - 2.0 * coef @ qy + coef @ q2 @ coef), 0.0)
 
 
-def _graph_settings(tm, vidx=()):
+def _graph_settings(tm, vidx=(), schemes=None):
     """Yield ((scheme, lambda, lambda_beta[, lambda_v]), fitted model) over the grid."""
     if HUBER_GEOMETRY is not None:
         moments = prepare_huber_moments(tm, HUBER_GEOMETRY, GRAPH_NODES)
@@ -1024,7 +1043,10 @@ def _graph_settings(tm, vidx=()):
                 yield (("unweighted_compressed", float(lam), float(lb)),
                        solve_huber(tm, moments, lam, lb, HUBER_THRESHOLD))
         return
-    for scheme, L in EFFECTIVE_LAPLACIANS.items():
+    if schemes is None:
+        schemes = EFFECTIVE_LAPLACIANS
+    for scheme in schemes:
+        L = EFFECTIVE_LAPLACIANS[scheme]
         for lam in GRAPH_LAMBDA_GRID:
             if vidx:
                 for lam_v in GRAPH_VARYING_LAMBDA_GRID:
@@ -1042,16 +1064,21 @@ def _graph_inner_scores(stats, vidx=()):
     """Mean per-node inner-LOO MSE for every (scheme, lambda, lambda_beta[, lambda_v])."""
     train_nodes = sorted(stats)
     totals = defaultdict(float)
-    def score_fold(val_node):
+    def score_fold(val_node, schemes=None):
         tm = _graph_train_moments(stats, [n for n in train_nodes if n != val_node])
         return {key: _graph_node_mse(stats[val_node], model, val_node)
-                for key, model in _graph_settings(tm, vidx)}
+                for key, model in _graph_settings(tm, vidx, schemes)}
 
     jobs = int(os.environ.get("BENCHMARK_GRAPH_INNER_JOBS", "1"))
     if jobs > 1:
         from joblib import Parallel, delayed
-        folds = Parallel(n_jobs=min(jobs, len(train_nodes)), backend="loky")(
-            delayed(score_fold)(node) for node in train_nodes
+        # Different graph weightings share no fits. Split large runs further while
+        # retaining the original fold and scheme order for sums and tied scores.
+        groups = [None]
+        if jobs > len(train_nodes) and HUBER_GEOMETRY is None:
+            groups = [(scheme,) for scheme in EFFECTIVE_LAPLACIANS]
+        folds = Parallel(n_jobs=min(jobs, len(train_nodes) * len(groups)), backend="loky")(
+            delayed(score_fold)(node, group) for node in train_nodes for group in groups
         )
     else:
         folds = map(score_fold, train_nodes)
@@ -1650,14 +1677,26 @@ if DISCHARGE_MODE:
     _q["node"] = _q["node"].astype(int)
     _q = _q.groupby(["node", "time"], as_index=False)["Discharge"].median()
     _q["log_q"] = np.log(_q["Discharge"])
-    _q["q_anom"] = _q["log_q"] - _q.groupby("node")["log_q"].transform("mean")
+    reference_rows = _q[_q["time"] < TIME_CUTOFF] if DISCHARGE_REFERENCE == "pre_cutoff" else _q
+    reference_mean = reference_rows.groupby("node")["log_q"].mean()
+    _q["q_anom"] = _q["log_q"] - _q["node"].map(reference_mean)
+    flow_columns = ["q_anom"]
+    if DISCHARGE_CHANGE:
+        # Shift timestamps before joining so missing hours never shorten the lag.
+        previous = _q[["node", "time", "log_q"]].rename(columns={"log_q": "log_q_previous"})
+        previous["time"] = previous["time"] + pd.Timedelta(hours=24)
+        _q = _q.merge(previous, on=["node", "time"], how="left", validate="one_to_one")
+        _q["q_change_24h"] = _q["log_q"] - _q["log_q_previous"]
+        flow_columns.append("q_change_24h")
+    flow_by_hour = _q.set_index(["node", "time"])[flow_columns]
 
     print(f"\nDischarge ({DISCHARGE_MODE}): {_q['node'].nunique()} WQ nodes with discharge")
     for target, cfg in TARGET_CONFIGS.items():
-        df = cfg["df"].drop(columns=["q_anom"], errors="ignore").merge(
-            _q[["node", "time", "q_anom"]], on=["node", "time"], how="left"
+        # Retain the original row IDs to pair these predictions with the full-data fit.
+        df = cfg["df"].drop(columns=flow_columns, errors="ignore").join(
+            flow_by_hour, on=["node", "time"], how="left", validate="many_to_one"
         )
-        df = df[df["q_anom"].notna()].copy()
+        df = df.dropna(subset=flow_columns)
         cfg["df"] = df
         used = df.dropna(subset=[target, *TARGET_CHEMISTRY[target]])
         per_node = used.groupby("node").size()
@@ -1666,9 +1705,11 @@ if DISCHARGE_MODE:
             f"rows per station min {per_node.min():,}, median {int(per_node.median()):,}"
         )
         if DISCHARGE_MODE in ("on", "required"):
+            features_used = flow_columns if DISCHARGE_CHANGE == "on" else ["q_anom"]
+            feature_label = "Q + change24h" if DISCHARGE_CHANGE == "on" else "Q"
             cfg["candidates"] = {
                 **(cfg["candidates"] if DISCHARGE_MODE == "on" else {}),
-                **{f"{name} + Q": [*features, "q_anom"]
+                **{f"{name} + {feature_label}": [*features, *features_used]
                    for name, features in cfg["candidates"].items()}
             }
 
@@ -3136,6 +3177,10 @@ benchmark_config = {
 }
 if GRAPH_PENALTY_TEST:
     benchmark_config["graph_laplacian"]["penalty_test"] = GRAPH_PENALTY_TEST
+if DISCHARGE_CHANGE:
+    benchmark_config["graph_laplacian"]["discharge_change_24h"] = DISCHARGE_CHANGE
+if DISCHARGE_REFERENCE:
+    benchmark_config["graph_laplacian"]["discharge_reference"] = DISCHARGE_REFERENCE
 
 with open(
     RESULTS_DIR

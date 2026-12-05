@@ -163,3 +163,48 @@ Each experiment writes `metrics.csv` (pooled NSE, within-station NSE, original
 KGE, RMSE and predicted-minus-observed bias) and `station_metrics.csv`. The
 Dolores sensitivity excludes that site only during scoring. Compare arms within
 an experiment because discharge availability changes the evaluation sample.
+
+### Fixed conductance correction and 24-hour discharge change
+
+From `making_the_graph` on the server, one session runs both Upper Basin
+specific conductance experiments. It reuses the three completed fits from
+`results/sc_experiments` and trains the two new lag arms concurrently.
+
+```sh
+git pull --ff-only origin main
+tmux new-session -d -s sc-flow24 '../.venv/bin/python -u run_sc_flow_followup.py --cpus 128 > sc_flow24_driver.log 2>&1'
+```
+
+1. Start with the full-data graph prediction. On flow-covered hours add the
+   varying-slope discharge prediction minus its flow-matched, no-discharge
+   control. The coefficient of this correction is fixed at one. With no flow
+   prediction available, retain the full-data graph prediction.
+2. Refit the varying-slope model twice on hours with positive flow at the same
+   station at both t and t−24 hours (UTC). Both arms require the current
+   discharge anomaly. Only the treatment includes one shared coefficient for
+   log(Q at t) minus log(Q at t−24 h). For the full-coverage prediction, add
+   the difference between these two matched fits to the first correction.
+   Missing lag predictions give a zero second correction.
+
+The 128 CPUs are a shared ceiling across fits, inner validation folds and graph
+weightings. To monitor a fit, use
+`tail -f results/sc_flow_followup/retrospective/parts/lag_change/run.log`.
+Rerunning the command reuses completed fits. To reproduce just the archived
+fixed-correction result without fitting, run
+`../.venv/bin/python run_sc_flow_followup.py --fixed-only`.
+
+The main outputs are in `results/sc_flow_followup/retrospective/comparison/`.
+Read `metrics.csv` for equal-node-weighted R²/NSE, within-station NSE, original
+KGE, RMSE and signed bias. Compare `full_graph`, `flow_corrected` and
+`flow_plus_change` on the same `all` rows. The `lag_covered` subset also has
+`lag_control` and `lag_change` for the direct 24-hour predictor comparison.
+`station_metrics.csv` gives station errors and `predictions.pkl` contains the
+held-out predictions, folds, coverage flags and corrections for each row.
+
+For a temporal sensitivity check, run the same script with
+`--cutoff 2026-01-01`. This refits all five components, trains on earlier hours
+at the other nodes, and scores the held-out node on or after the cutoff.
+Discharge reference levels use strictly pre-cutoff flow records. Output goes
+to `results/sc_flow_followup/from_2026-01-01/comparison/`. The January 2026
+period has been examined previously; independent confirmation requires a
+period or set of stations untouched during development.
