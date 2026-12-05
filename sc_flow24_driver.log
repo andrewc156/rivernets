@@ -1,0 +1,18 @@
+Fitting lag_control with up to 64 workers: /home/achincea/rivernets/making_the_graph/rivernets-github/results/sc_flow_followup/retrospective/parts/lag_control/run.log
+Fitting lag_change with up to 64 workers: /home/achincea/rivernets/making_the_graph/rivernets-github/results/sc_flow_followup/retrospective/parts/lag_change/run.log
+             arm            subset  nodes   rows     r2    nse  kge_2009  within_station_nse  rmse_uS_cm  bias_uS_cm
+      full_graph               all     21 125375 0.4523 0.4523    0.4850              0.2063    343.2982    -18.7980
+  flow_corrected               all     21 125375 0.4776 0.4776    0.5274              0.2797    335.2683    -20.1486
+flow_plus_change               all     21 125375 0.4056 0.4056    0.5285              0.2657    357.6525    -46.5979
+      full_graph excluding_dolores     20 119463 0.6278 0.6278    0.7403              0.3949    199.8374     28.6098
+  flow_corrected excluding_dolores     20 119463 0.6633 0.6633    0.7947              0.4708    190.0631     27.6575
+flow_plus_change excluding_dolores     20 119463 0.5109 0.5109    0.7491              0.4339    229.0794     -0.0697
+      full_graph      flow_covered     18  73874 0.4983 0.4983    0.5230              0.1465    328.5699    -24.7100
+  flow_corrected      flow_covered     18  73874 0.5342 0.5342    0.5748              0.2584    316.5850    -25.2691
+flow_plus_change      flow_covered     18  73874 0.4451 0.4451    0.5823              0.2571    345.5448    -58.1465
+      full_graph       lag_covered     18  73023 0.5041 0.5041    0.5298              0.1485    323.8468    -24.3689
+  flow_corrected       lag_covered     18  73023 0.5392 0.5392    0.5812              0.2610    312.1699    -24.6615
+flow_plus_change       lag_covered     18  73023 0.4475 0.4475    0.5884              0.2634    341.8081    -57.9104
+     lag_control       lag_covered     18  73023 0.3006 0.3006    0.4078              0.2641    384.5795     10.6636
+      lag_change       lag_covered     18  73023 0.3100 0.3100    0.4209              0.2704    381.9827    -22.5852
+Saved results in /home/achincea/rivernets/making_the_graph/rivernets-github/results/sc_flow_followup/retrospective/comparison
