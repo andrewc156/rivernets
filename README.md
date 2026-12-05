@@ -208,3 +208,53 @@ Discharge reference levels use strictly pre-cutoff flow records. Output goes
 to `results/sc_flow_followup/from_2026-01-01/comparison/`. The January 2026
 period has been examined previously; independent confirmation requires a
 period or set of stations untouched during development.
+
+### Upper Basin graph experiments for temperature, pH, dissolved oxygen and turbidity
+
+From `making_the_graph` on the server, one tmux session launches all 16 fits.
+The driver shares 128 CPU workers among the fits and their inner validation folds.
+Every fit uses the Graph-Laplacian model, the Upper Colorado Basin including the
+San Juan, and nested leave-one-node-out validation. The inputs are already in
+the repository.
+
+```sh
+git pull --ff-only origin main
+tmux new-session -d -s upper-targets '../.venv/bin/python -u run_graph_target_experiments.py all --cpus 128 > upper_targets_driver.log 2>&1'
+tail -f upper_targets_driver.log
+```
+
+To manage the four targets in separate sessions, use this launch command instead.
+
+```sh
+for target in temperature ph oxygen turbidity; do
+    tmux new-session -d -s "upper-$target" "../.venv/bin/python -u run_graph_target_experiments.py $target --cpus 32 > upper_${target}_driver.log 2>&1"
+done
+```
+
+| Target | Comparison |
+| --- | --- |
+| Water temperature | Compare the baseline, current and trailing air temperature (24, 72 and 168 hours), downstream dam influence and its seasonal terms, both sets of predictors together, and an additional downstream response to recent warming. The latter multiplies dam influence by the 24-hour minus 168-hour mean air temperature. |
+| pH | Two paired comparisons. The first tests same-hour pH anomalies from up to three nearby reporting stations. Donor histories use strictly earlier readings, and each inner and outer validation station is excluded from its training donor pool. Hours without donors get a zero anomaly. The second tests the local water temperature minus its trailing 24-hour mean. Each pair has its own matched control. |
+| Dissolved oxygen | On the same station-hours, compare direct concentration prediction, adding estimated oxygen saturation and the local temperature deviation as predictors, and predicting the departure from saturation with the temperature deviation. The departure model adds saturation back before scoring in mg/L. |
+| Turbidity | Compare a graph with seasonal coefficients on the full sample, then refit it on conductance-covered hours for comparison with two runoff models. The runoff terms measure how far conductance fell relative to its trailing seven-day median and its value six hours earlier. The second runoff model allows both responses to vary by season. |
+
+Results are written under `results/upper_graph_target_experiments/full/`. Each
+target gets a `metrics.csv` with equal-station-weighted R²/NSE, change in R²
+from its matched control, within-station NSE, RMSE, and predicted-minus-observed
+bias. Open `station_metrics.csv` for errors by station. Each fit writes progress
+to `<target>/<arm>/run.log`. This command follows the pH donor fit.
+
+```sh
+tail -f results/upper_graph_target_experiments/full/ph/live_donors/run.log
+```
+
+`turbidity/event_metrics.csv` scores ordinary and peak hours separately, using
+the equal-station-weighted 90th percentile of each outer training fold as its
+peak threshold. It reports both raw and zero-clipped predictions for all stations
+and with the short Four Corners and Shiprock records excluded from scoring.
+
+Rerun the launch command after an interruption to reuse completed fits. After
+four separate sessions finish, run
+`../.venv/bin/python run_graph_target_experiments.py all --cpus 128` to collect
+the combined `metrics.csv` from those fits. Add `--smoke` for a reduced-grid
+check in a separate output directory.

@@ -89,7 +89,11 @@ DISCHARGE_REFERENCE = os.environ.get("BENCHMARK_DISCHARGE_REFERENCE", "")
 # "+ N" can be slightly optimistic; the outer test score is not affected. All
 # rows are kept (no complete-case filter), so the default run is the baseline.
 # Fixed in advance: K = 3, no time lag, z-scores.
-NEIGHBOUR = os.environ.get("BENCHMARK_NEIGHBOUR", "") == "on"
+NEIGHBOUR_MODE = os.environ.get("BENCHMARK_NEIGHBOUR", "")
+NEIGHBOUR_NESTED = NEIGHBOUR_MODE == "nested"
+NEIGHBOUR = NEIGHBOUR_MODE in ("on", "nested")
+if NEIGHBOUR_NESTED:
+    from ph_donor_experiment import donor_feature, inner_donor_features, past_standardized_readings
 
 # Longer history (opt-in): BENCHMARK_HISTORY=data/benchmark_data_history loads
 # the tables of build_history.py, which keep every current row (orig = 1, same
@@ -181,8 +185,11 @@ if TAILWATER not in ("", "baseline", "on"):
 # candidates also end in " + R").
 RUNOFF = os.environ.get("BENCHMARK_RUNOFF", "")
 RUNOFF_COLS = ["sc_anom", "sc_d6", "sc_mean_log"]
-if RUNOFF not in ("", "baseline", "on"):
-    raise ValueError("BENCHMARK_RUNOFF must be '', 'baseline' or 'on'")
+from turbidity_events import EVENT_MODES, peak_threshold, runoff_drops
+if RUNOFF not in ("", "baseline", "on", *EVENT_MODES):
+    raise ValueError(f"Unknown BENCHMARK_RUNOFF mode: {RUNOFF}")
+if RUNOFF in EVENT_MODES and not os.environ.get("BENCHMARK_RESULTS_DIR"):
+    raise ValueError("Turbidity event arms require a dedicated BENCHMARK_RESULTS_DIR")
 if RUNOFF and RAIN:
     raise ValueError("BENCHMARK_RUNOFF and BENCHMARK_RAIN cannot be combined")
 
@@ -192,6 +199,14 @@ if RUNOFF and RAIN:
 # every pH candidate with wt_diel ("... + WD"). pH only; other targets unchanged.
 PHDIEL = os.environ.get("BENCHMARK_PHDIEL", "")
 PHDIEL_COLS = ["wt_diel"]
+DOSAT_TRAILING = os.environ.get("BENCHMARK_DOSAT_TRAILING", "")
+PHDIEL_TRAILING = os.environ.get("BENCHMARK_PHDIEL_TRAILING", "")
+if DOSAT_TRAILING not in ("", "baseline", "predictors", "departure"):
+    raise ValueError("BENCHMARK_DOSAT_TRAILING must be baseline, predictors or departure")
+if PHDIEL_TRAILING not in ("", "baseline", "on"):
+    raise ValueError("BENCHMARK_PHDIEL_TRAILING must be baseline or on")
+if (DOSAT and DOSAT_TRAILING) or (PHDIEL and PHDIEL_TRAILING):
+    raise ValueError("Select one temperature window per target")
 if PHDIEL not in ("", "baseline", "on"):
     raise ValueError("BENCHMARK_PHDIEL must be '', 'baseline' or 'on'")
 
@@ -280,7 +295,7 @@ elif DAYMET:
 elif RAIN:
     _default_results = f"results/benchmark_results_rain_{RAIN}"
 elif NEIGHBOUR:
-    _default_results = "results/benchmark_results_neighbour"
+    _default_results = "results/benchmark_results_neighbour_nested" if NEIGHBOUR_NESTED else "results/benchmark_results_neighbour"
 elif HISTORY_DIR:
     _default_results = "results/benchmark_results_history" + (f"_{YEAR_EFFECT}" if YEAR_EFFECT else "")
 elif YEAR_EFFECT:
@@ -292,6 +307,10 @@ elif FEATURE_SELECTION == "fixed":
 else:
     _default_results = "results/benchmark_results_inner_fs"
 
+if DOSAT_TRAILING:
+    _default_results += f"_dosat_trailing_{DOSAT_TRAILING}"
+if PHDIEL_TRAILING:
+    _default_results += f"_phdiel_trailing_{PHDIEL_TRAILING}"
 if DISCHARGE_CHANGE:
     _default_results += f"_change24h_{DISCHARGE_CHANGE}"
 if DISCHARGE_REFERENCE:
@@ -1060,13 +1079,14 @@ def _graph_settings(tm, vidx=(), schemes=None):
                     yield (scheme, float(lam), float(lb)), _graph_solve(prep, float(lb))
 
 
-def _graph_inner_scores(stats, vidx=()):
+def _graph_inner_scores(stats, vidx=(), fold_stats=None):
     """Mean per-node inner-LOO MSE for every (scheme, lambda, lambda_beta[, lambda_v])."""
     train_nodes = sorted(stats)
     totals = defaultdict(float)
     def score_fold(val_node, schemes=None):
-        tm = _graph_train_moments(stats, [n for n in train_nodes if n != val_node])
-        return {key: _graph_node_mse(stats[val_node], model, val_node)
+        current = stats if fold_stats is None else fold_stats[val_node]
+        tm = _graph_train_moments(current, [n for n in train_nodes if n != val_node])
+        return {key: _graph_node_mse(current[val_node], model, val_node)
                 for key, model in _graph_settings(tm, vidx, schemes)}
 
     jobs = int(os.environ.get("BENCHMARK_GRAPH_INNER_JOBS", "1"))
@@ -1137,6 +1157,7 @@ def _graph_search_all(train_df, target, candidates):
     """For every (feature set, weighting) pair, its best (lambda, lambda_beta):
     a list of (inner MSE, feature set, (scheme, lambda, lambda_beta), stats)."""
     out, cache = [], {}
+    fold_donors = inner_donor_features(train_df, target, NEIGHBOUR_ORDER, NEIGHBOUR_K) if NEIGHBOUR_NESTED else {}
     for name, features in candidates.items():
         if tuple(features) not in cache:
             cache[tuple(features)] = graph_node_stats(train_df, target, features)
@@ -1149,7 +1170,13 @@ def _graph_search_all(train_df, target, candidates):
             key = _graph_reml_choices(_graph_train_moments(stats, nodes), nodes, fixed_idx)[lb][1]
             out.append((scores[lb], name, key, stats))
             continue
-        scores = _graph_inner_scores(stats, _graph_vidx(name, features))
+        fold_stats = None
+        if fold_donors and NEIGHBOUR_COL in features:
+            fold_stats = {
+                node: graph_node_stats(train_df.assign(**{NEIGHBOUR_COL: readings}), target, features)
+                for node, readings in fold_donors.items()
+            }
+        scores = _graph_inner_scores(stats, _graph_vidx(name, features), fold_stats)
         for scheme in EFFECTIVE_LAPLACIANS:
             key = min((k for k in scores if k[0] == scheme), key=scores.get)
             out.append((scores[key], name, key, stats))
@@ -1776,13 +1803,15 @@ if TAILWATER:
 # --- end option: tailwater ---
 
 # --- option: runoff (BENCHMARK_RUNOFF) ---
-if RUNOFF:
+if RUNOFF and RUNOFF != "event_full":
     _ro = pd.read_pickle(BENCHMARK_DIR / "runoff_features.pkl")
     _cfg = TARGET_CONFIGS["Turbidity"]
     _df = _cfg["df"].drop(columns=RUNOFF_COLS, errors="ignore")
     _merged = _df.merge(_ro, on=["node", "time"], how="left", validate="many_to_one")
     _merged.index = _df.index  # keep the original row index (row_index in the predictions)
-    _cfg["df"] = _merged[_merged[RUNOFF_COLS].notna().all(axis=1)]
+    # Event arms use only the trailing features, independent of any whole-record SC mean.
+    _required = ["sc_anom", "sc_d6"] if RUNOFF in EVENT_MODES else RUNOFF_COLS
+    _cfg["df"] = _merged.dropna(subset=_required)
     _before = _df.dropna(subset=["Turbidity"])
     _used = _cfg["df"].dropna(subset=["Turbidity"])
     _per_node = _used.groupby("node").size()
@@ -1798,6 +1827,13 @@ if RUNOFF:
                for name, features in _cfg["candidates"].items()},
             **{f"{name} + RM": [*features, *RUNOFF_COLS]
                for name, features in _cfg["candidates"].items()}
+        }
+    elif RUNOFF in ("event_additive", "event_seasonal"):
+        _drops = runoff_drops(_cfg["df"], seasonal=RUNOFF == "event_seasonal")
+        _cfg["df"] = _cfg["df"].join(_drops, validate="one_to_one")
+        _cfg["candidates"] = {
+            f"{name} + drops": [*features, *_drops.columns]
+            for name, features in _cfg["candidates"].items()
         }
 # --- end option: runoff ---
 
@@ -1831,6 +1867,28 @@ if PHDIEL:
         }
 # --- end option: phdiel ---
 
+
+if DOSAT_TRAILING or PHDIEL_TRAILING:
+    from trailing_temperature_features import temperature_features
+
+    _temperatures = temperature_features(all_static_df, include_saturation=bool(DOSAT_TRAILING))
+    _temperatures = _temperatures.replace([np.inf, -np.inf], np.nan)
+    for _target, _mode in [("DO concentration", DOSAT_TRAILING), ("pH", PHDIEL_TRAILING)]:
+        if not _mode:
+            continue
+        _cfg = TARGET_CONFIGS[_target]
+        _columns = ["wt_diel_trailing", "do_sat"] if _target == "DO concentration" else ["wt_diel_trailing"]
+        _joined = _cfg["df"].join(_temperatures[_columns], on=["node", "time"], validate="many_to_one")
+        _cfg["df"] = _joined.dropna(subset=_columns)
+        if _mode != "baseline":
+            # In the departure arm, do_sat is a fixed offset with coefficient one.
+            _predictors = ["wt_diel_trailing"] if _mode == "departure" else _columns
+            _cfg["candidates"] = {
+                f"{name} + {' + '.join(_predictors)}": [*features, *_predictors]
+                for name, features in _cfg["candidates"].items()
+            }
+
+
 # --- option: airtemp (BENCHMARK_AIRTEMP) ---
 if AIRTEMP:
     _at = pd.read_pickle(BENCHMARK_DIR / "airtemp_features.pkl")
@@ -1855,6 +1913,23 @@ if AIRTEMP:
                    for name, features in cfg["candidates"].items()}
             }
 # --- end option: airtemp ---
+
+# Allow one downstream-dependent coefficient for recent warming relative to the past week.
+TAILWATER_AIR_INTERACTION = os.environ.get("BENCHMARK_TAILWATER_AIR_INTERACTION", "")
+if TAILWATER_AIR_INTERACTION:
+    if TAILWATER_AIR_INTERACTION != "on" or (AIRTEMP, TAILWATER) != ("on", "on"):
+        raise ValueError("Tailwater-air interaction requires the air and tailwater options on")
+    temp_cfg = TARGET_CONFIGS["Water temperature"]
+    temp_frame = temp_cfg["df"]
+    temp_cfg["df"] = temp_frame.assign(
+        tw_recent_warming=temp_frame["tw_tail"] * (temp_frame["at_24h"] - temp_frame["at_168h"])
+    )
+    temp_cfg["candidates"].update({
+        f"{name} + TW-air": [*features, "tw_recent_warming"]
+        for name, features in temp_cfg["candidates"].items()
+        if "tw_tail" in features and "at_24h" in features
+    })
+
 
 
 if DAYMET:
@@ -2487,6 +2562,9 @@ def benchmark_target_nested_loo(
             GRAPH_MODEL_NAME
         ]
 
+    if NEIGHBOUR_NESTED and (model_names != [GRAPH_MODEL_NAME] or target != "pH" or SPLIT != "loo"
+                             or GRAPH_SELECT != "loo" or target in GRAPH_LOG_TARGETS):
+        raise ValueError("Nested pH donors require graph-only raw pH with nested leave-one-node-out tuning")
     if BASIN != "whole":
         df = df.loc[df[node_col].isin(GRAPH_NODES)]
 
@@ -2497,10 +2575,12 @@ def benchmark_target_nested_loo(
         for f in features
     })
 
+    do_departure = target == "DO concentration" and DOSAT_TRAILING == "departure"
     required = [
         node_col,
         target,
         *features_union,
+        *(["do_sat"] if do_departure else []),
         *(["time"] if TIME_SPLIT or SPLIT == "time_within" or NEIGHBOUR else []),
         *(["orig"] if HISTORY_DIR else [])
     ]
@@ -2602,7 +2682,13 @@ def benchmark_target_nested_loo(
         if HISTORY_DIR:
             outer_test = outer_test[outer_test["orig"] == 1]
 
-        if NEIGHBOUR:
+        if NEIGHBOUR_NESTED:
+            anomalies = past_standardized_readings(outer_train, target)
+            test_feature, test_donors = donor_feature(anomalies, outer_test, NEIGHBOUR_ORDER, NEIGHBOUR_K)
+            train_feature, _ = donor_feature(anomalies, outer_train, NEIGHBOUR_ORDER, NEIGHBOUR_K)
+            outer_test = outer_test.assign(**{NEIGHBOUR_COL: test_feature})
+            outer_train = outer_train.assign(**{NEIGHBOUR_COL: train_feature})
+        elif NEIGHBOUR:
             outer_test = outer_test.assign(
                 **{NEIGHBOUR_COL: neighbour_anomaly(outer_train, outer_test, target, node_col)}
             )
@@ -2616,6 +2702,11 @@ def benchmark_target_nested_loo(
             ]
             .to_numpy()
         )
+
+        if do_departure:
+            # Subtracting the same known offset from observation and prediction
+            # leaves each inner validation error exactly unchanged in mg/L.
+            outer_train = outer_train.assign(**{target: outer_train[target] - outer_train["do_sat"]})
 
         for model_name in model_names:
 
@@ -2727,6 +2818,9 @@ def benchmark_target_nested_loo(
                     })
                 # --- end option: blend ---
 
+            if do_departure:
+                pred = pred + outer_test["do_sat"].to_numpy()
+
             for (
                 row_index,
                 row_node,
@@ -2757,6 +2851,8 @@ def benchmark_target_nested_loo(
                 })
 
             tuning_rows.append({
+                **({"test_hours_with_donors": int((test_donors > 0).sum()),
+                    "test_hours": len(test_donors)} if NEIGHBOUR_NESTED else {}),
                 "target":
                     target,
                 "outer_test_node":
@@ -2770,6 +2866,10 @@ def benchmark_target_nested_loo(
                 "inner_node_mse":
                     inner_mse
             })
+            if target == "Turbidity" and RUNOFF in EVENT_MODES:
+                tuning_rows[-1]["peak_threshold_fnu"] = peak_threshold(
+                    outer_train[target], equal_node_weights(outer_train, node_col=node_col)
+                )
 
     print()
 
@@ -2868,6 +2968,8 @@ if RUN_TARGETS:
     TARGET_CONFIGS = {t: TARGET_CONFIGS[t] for t in RUN_TARGETS}
 
 MODEL_NAMES = RUN_MODELS or [*MODEL_CANDIDATES, GRAPH_MODEL_NAME]
+if DOSAT_TRAILING == "departure" and (MODEL_NAMES != [GRAPH_MODEL_NAME] or "DO concentration" in GRAPH_LOG_TARGETS):
+    raise ValueError("The DO departure experiment requires raw-target Graph-Laplacian regression")
 if GRAPH_PENALTY_TEST and (
     MODEL_NAMES != [GRAPH_MODEL_NAME] or GRAPH_SELECT != "loo"
     or GRAPH_VARYING_COLS or GRAPH_LOG_TARGETS
@@ -3137,7 +3239,7 @@ benchmark_config = {
         "tailup_ranges_km": list(TAILUP_RANGES_KM),
         "graph_gb_params": GRAPH_GB_PARAMS,
         "discharge": DISCHARGE_MODE or "off",
-        "neighbour": f"on, K={NEIGHBOUR_K}" if NEIGHBOUR else "off",
+        "neighbour": f"{NEIGHBOUR_MODE}, K={NEIGHBOUR_K}" if NEIGHBOUR else "off",
         "history": HISTORY_DIR or "off",
         "year_effect": YEAR_EFFECT or "off",
         "rain": RAIN or "off",
@@ -3175,6 +3277,12 @@ benchmark_config = {
     "training_weighting":
         "Equal total weight per monitoring node"
 }
+if TAILWATER_AIR_INTERACTION:
+    benchmark_config["graph_laplacian"]["tailwater_air_interaction"] = TAILWATER_AIR_INTERACTION
+if DOSAT_TRAILING:
+    benchmark_config["graph_laplacian"]["dosat_trailing"] = DOSAT_TRAILING
+if PHDIEL_TRAILING:
+    benchmark_config["graph_laplacian"]["phdiel_trailing"] = PHDIEL_TRAILING
 if GRAPH_PENALTY_TEST:
     benchmark_config["graph_laplacian"]["penalty_test"] = GRAPH_PENALTY_TEST
 if DISCHARGE_CHANGE:
