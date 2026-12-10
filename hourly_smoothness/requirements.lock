@@ -1,0 +1,25 @@
+# Python 3.14.6. Versions taken from the environment used for the benchmark checks.
+# Runtime and test dependencies with their Linux/POSIX transitive requirements.
+cffi==2.1.1
+clarabel==0.11.1
+contourpy==1.4.0
+cycler==0.12.1
+fonttools==4.65.0
+iniconfig==2.3.1
+kiwisolver==1.5.1
+matplotlib==3.11.2
+networkx==3.6.1
+numpy==2.5.3
+packaging==26.3
+pandas==3.0.6
+pillow==12.3.0
+pluggy==1.7.0
+psutil==7.2.2
+pycparser==3.12
+pygments==2.21.0
+pyparsing==3.3.2
+pytest==9.2.0
+python-dateutil==2.9.0.post0
+scipy==1.18.1
+six==1.17.0
+threadpoolctl==3.7.0

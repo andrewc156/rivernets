@@ -1,0 +1,51 @@
+{
+  "profile": "benchmark",
+  "output_dir": "results/hourly_smoothness/benchmark",
+  "paths": {
+    "data": "data/benchmark_data/all_static_df.pkl",
+    "graph": "graphs/colorado/master_compressed_river_graph.pkl",
+    "static": "data/benchmark_data/static_node_df.pkl",
+    "barriers": "data/benchmark_data/tailwater_dams.csv",
+    "legacy_archive": "results/basin_comparison_graph_only/whole"
+  },
+  "targets": ["Specific conductance", "pH", "Water temperature", "DO concentration", "Turbidity"],
+  "features": ["hour_sin_1","hour_cos_1","doy_sin_1","doy_cos_1","doy_sin_2","doy_cos_2","elevation_m","log_upa","log_width"],
+  "models": ["no_graph","network_idw","quadratic","weighted","huber","tv","mixed","p_energy","trend","squared","fractional","normalized","upstream","spacetime_quadratic","spacetime_huber","spacetime_tv","spacetime_mixed","spacetime_temporal_huber","spacetime_temporal_tv"],
+  "sampling": {"start": null, "end": null, "min_hours": 24, "max_stations": null, "outer_limit": null, "inner_limit": null},
+  "block_hours": 720,
+  "diagnostic_hours": 4,
+  "plateau_tolerance": 0.01,
+  "bootstrap_reps": 500,
+  "seed": 1729,
+  "workers": 4,
+  "threads_per_worker": 1,
+  "memory_budget_gb": 12,
+  "solver": {"tol": 1e-7, "max_iter": 200},
+  "search": {"lambda": [0.001,0.1,10], "ridge": [0.001,0.03], "refine": [0.316227766,3.16227766]},
+  "base_params": {"ridge": 0.01, "lambda": 0.1},
+  "defaults": {
+    "weighted":{"weighting":"distance"},
+    "huber":{"delta":0.5,"tie":0.0001},
+    "tv":{"tie":0},
+    "mixed":{"a":0.5},
+    "p_energy":{"p":1.5},
+    "trend":{"tie":0.0001},
+    "fractional":{"s":0.5},
+    "upstream":{"incoming":"uniform","tie":0.0001}
+  },
+  "dynamic_defaults": {"temporal":100,"tie":0.0001,"delta":0.5,"a":0.5},
+  "variants": {
+    "weighted":[{"weighting":"barrier","eta":0.1},{"weighting":"barrier","eta":0.5},{"weighting":"attribute","theta":0.25},{"weighting":"attribute","theta":1.0}],
+    "huber":[{"delta":0.1},{"delta":0.25},{"delta":1},{"delta":2},{"tie":0.001}],
+    "tv":[{"tie":0.001}],
+    "mixed":[{"a":0.1},{"a":0.9},{"a":0.99}],
+    "p_energy":[{"p":1.25},{"p":1.75}],
+    "trend":[{"tie":0.001}],
+    "fractional":[{"s":1.5}],
+    "upstream":[{"incoming":"area"},{"tie":0.001}],
+    "spacetime_huber":[{"delta":0.1},{"delta":1}],
+    "spacetime_mixed":[{"a":0.1},{"a":0.9}],
+    "spacetime_temporal_huber":[{"delta":0.1},{"delta":1}]
+  },
+  "dynamic_variants": [{"temporal":1},{"temporal":10000},{"tie":0.001}]
+}

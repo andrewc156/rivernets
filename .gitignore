@@ -35,6 +35,7 @@ __pycache__/
 # Local virtual environments (standard names)
 .env
 .venv
+.venv-hourly/
 env/
 venv/
 ENV/
@@ -87,3 +88,4 @@ runoff_parts/
 phdiel_parts/
 blend_parts/
 airtemp_parts/
+results/hourly_smoothness/

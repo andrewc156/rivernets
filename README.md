@@ -19,6 +19,10 @@ docs/              slides (beamer PDF)
 share/             bundles prepared for sharing with the lab
 ```
 
+## Hourly water-quality reconstruction
+
+The hourly benchmark compares 19 graph models and controls on five targets using grouped leave-one-node-out validation. The [server guide](docs/hourly_smoothness_server.md) covers installation, preflight, tmux, resource limits, checkpoints and reporting. The [validation report](docs/hourly_smoothness_validation.md) gives the observed three-day smoke results and per-station comparisons.
+
 ## Map site (`index.html`)
 
 Built by `Interactive_River_Network_Map_Toggle.ipynb` (Colorado & Chattahoochee,

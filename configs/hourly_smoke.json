@@ -1,0 +1,15 @@
+{
+  "extends":"hourly_server.json",
+  "profile":"smoke",
+  "output_dir":"results/hourly_smoothness/smoke",
+  "sampling":{"start":"2025-11-08T00:00:00Z","end":"2025-11-11T00:00:00Z","min_hours":24,"max_stations":6,"outer_limit":2,"inner_limit":2},
+  "workers":2,
+  "memory_budget_gb":4,
+  "block_hours":12,
+  "diagnostic_hours":3,
+  "bootstrap_reps":60,
+  "search":{"lambda":[0.1],"ridge":[0.01],"refine":[]},
+  "dynamic_defaults":{"temporal":1,"tie":0.0001,"delta":0.5,"a":0.5},
+  "dynamic_variants":[],
+  "variants":{}
+}
