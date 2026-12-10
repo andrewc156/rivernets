@@ -1,0 +1,2 @@
+2026-12-10T05:22:38+00:00 profile=benchmark outer tasks=1957 max model fits=573521 workers=128 memory/worker~1.13 GiB
+2026-12-10T05:22:46+00:00 Preflight passed. Estimated compute [5.8, 8.2] worker-hours; ideal wall hours [0.045, 0.064]. See preflight.json for assumptions.
