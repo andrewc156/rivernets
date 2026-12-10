@@ -1,0 +1,160 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,booktabs,caption,textcomp}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Hourly water-quality reconstruction at unmonitored stations},
+            pdfauthor={RiverNets},pdfsubject={Colorado River basin smoothness benchmark}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\captionsetup{font=small,labelfont=bf,skip=4pt,hypcap=false,labelsep=period}
+\newcommand{\mast}[1]{{\small RIVERNETS \hfill #1\par}\vspace{0.4em}}
+\newcommand{\subhead}[1]{\par\medskip{\large\bfseries #1\par}\smallskip}
+\newcommand{\conductanceunit}{\textmu S/cm}
+\begin{document}
+\mast{COLORADO RIVER BASIN \quad DECEMBER 2026}
+{\LARGE\bfseries Hourly water quality at unmonitored stations\par}
+{\large Whole-basin comparison of 19 models across five targets\par}
+
+Graph models had the lowest held-out error for four targets. Water temperature had
+the highest pooled $R^2$ (0.826). For dissolved oxygen, interpolation using same-hour
+readings from other stations led with $R^2=0.645$.
+
+All 1,957 target, model and held-out node fits completed. From 2020 to 2026, the
+benchmark withheld one monitoring node and its co-located sensors at a time.
+An inner station holdout search selected settings separately for each target. The
+67-node graph uses calendar and physical reach attributes. Time-varying offsets
+can change every 30 days. Predictions and scoring are hourly.
+
+\begin{center}
+\captionof{table}{Pooled $R^2$ (NSE) with equal total weight per held-out node.}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Model & Conductance & pH & Temperature & Oxygen & Turbidity \\
+\midrule
+\addlinespace[2pt]\multicolumn{6}{@{}l}{\itshape Controls} \\
+Regression without graph & $-0.249$ & $0.060$ & $0.806$ & $0.597$ & $0.085$ \\
+Network-distance interpolation & $-0.037$ & $0.102$ & $0.776$ & $\mathbf{0.645}$ & $0.025$ \\
+\addlinespace[2pt]\multicolumn{6}{@{}l}{\itshape Static node offsets} \\
+Quadratic & $0.286$ & $0.109$ & $0.779$ & $0.583$ & $0.102$ \\
+Weighted quadratic & $0.192$ & $0.068$ & $0.772$ & $0.497$ & $0.040$ \\
+Huber & $0.262$ & $0.117$ & $0.787$ & $0.525$ & $0.087$ \\
+Total variation (TV) & $0.230$ & $0.127$ & $0.778$ & $0.521$ & $0.019$ \\
+Mixed TV/quadratic & $0.272$ & $0.091$ & $0.778$ & $0.618$ & $0.042$ \\
+$p$-energy & $0.282$ & $0.091$ & $0.778$ & $0.600$ & $0.055$ \\
+Graph trend filtering & $0.194$ & $0.132$ & $0.775$ & $0.548$ & $0.114$ \\
+Squared Laplacian & $0.149$ & $0.038$ & $0.719$ & $0.599$ & $0.073$ \\
+Fractional Laplacian & $0.074$ & $0.080$ & $0.777$ & $0.537$ & $0.064$ \\
+Degree-normalized Laplacian & $0.286$ & $0.109$ & $0.779$ & $0.583$ & $0.102$ \\
+Directed upstream & $\mathbf{0.335}$ & $0.015$ & $0.758$ & $0.590$ & $0.165$ \\
+\addlinespace[2pt]\multicolumn{6}{@{}l}{\itshape Time-varying node offsets} \\
+Quadratic space and time & $0.254$ & $0.048$ & $0.813$ & $0.596$ & $0.201$ \\
+Spatial Huber & $0.299$ & $0.079$ & $0.813$ & $0.626$ & $\mathbf{0.201}$ \\
+Spatial TV & $0.215$ & $\mathbf{0.150}$ & $\mathbf{0.826}$ & $0.608$ & $0.196$ \\
+Spatial mixed TV/quadratic & $0.234$ & $0.081$ & $0.824$ & $0.633$ & $0.201$ \\
+Temporal Huber & $0.255$ & $0.053$ & $0.813$ & $0.604$ & $0.196$ \\
+Temporal TV & $0.290$ & $0.042$ & $0.816$ & $0.590$ & $0.191$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+{\footnotesize Bold marks the highest full-precision score in each column. For turbidity,
+space-time spatial Huber and quadratic have RMSEs of 503.8226 and 503.8243 FNU,
+respectively. Their $R^2$ values round to the same value.}
+\end{center}
+
+\begin{center}
+\captionof{table}{Lowest-RMSE model per target. Station scores use each node's own observed mean.}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Target & Held-out node-hours & RMSE & KGE & Median station $R^2$ & Sites with $R^2>0$ \\
+\midrule
+Conductance & 150,997 & 359.76 \conductanceunit & 0.398 & $-1.075$ & 9/25 \\
+pH & 122,122 & 0.2184 pH units & 0.195 & $-0.119$ & 8/19 \\
+Temperature & 151,801 & 2.974 \textdegree C & 0.887 & $0.839$ & 21/25 \\
+Dissolved oxygen & 115,356 & 1.058 mg/L & 0.782 & $0.870$ & 14/17 \\
+Turbidity & 90,843 & 503.82 FNU & 0.230 & $-0.081$ & 5/17 \\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+{\small\textbf{Selecting a family for an unseen node.} Choosing the family with the lowest
+inner-node MSE in each outer fold (ties alphabetical) gave pooled $R^2$ of 0.051 for
+conductance, $-0.00052$ for pH, 0.815 for temperature, 0.561 for oxygen and 0.196
+for turbidity. This rule selected upstream in 2/25 conductance folds and space-time
+spatial TV in 6/19 pH folds. Table~1 ranks families after their outer scores are known.}
+
+\newpage
+\mast{HOURLY RECONSTRUCTION \quad DECEMBER 2026}
+{\LARGE\bfseries Gains on matched observations\par}
+
+\subhead{Comparison with the historical whole-basin model}
+The new pH and turbidity leaders exceeded the archived Graph-Laplacian on the same
+observed hours. For the other three targets, the archived model retained higher
+$R^2$. We matched every archived row to the new predictions by node and UTC hour,
+checked the observed value, and recomputed both scores with equal weight per node.
+
+\begin{center}
+\captionof{table}{Historical Graph-Laplacian and the new full-run leader on the historical rows.}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Target & New model & Matched node-hours & Historical $R^2$ & New $R^2$ \\
+\midrule
+Conductance & Directed upstream & 144,980 & 0.38470 & 0.31960 \\
+pH & Space-time spatial TV & 121,011 & 0.11730 & 0.14767 \\
+Temperature & Space-time spatial TV & 144,980 & 0.86341 & 0.83510 \\
+Dissolved oxygen & Network-distance interpolation & 114,607 & 0.69959 & 0.64434 \\
+Turbidity & Space-time spatial Huber & 90,843 & 0.10433 & 0.20089 \\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+The historical model could use other water-quality sensors at the prediction site.
+The new experiment withholds those sensors and can train on hours that the
+historical complete-case rule excluded. These matched scores compare the two
+prediction procedures. The comparisons below hold the feature set, observation
+mask and model capacity fixed to isolate the change in graph penalty.
+
+\subhead{Which penalty changes helped?}
+\begin{center}
+\captionof{table}{Paired change in mean station RMSE relative to the matching quadratic control.}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}llrrr@{}}
+\toprule
+Target & Candidate & RMSE change & 95\% interval & Sites improved \\
+\midrule
+Conductance (\conductanceunit) & Upstream, static & $-15.96$ & $[-55.09,\,15.48]$ & 13/25 \\
+pH (pH units) & Spatial TV, space-time & $-0.0127$ & $[-0.0263,-0.0020]$ & 11/19 \\
+Temperature (\textdegree C) & Spatial TV, space-time & $-0.093$ & $[-0.242,\,0.028]$ & 18/25 \\
+Oxygen (mg/L) & Mixed, space-time & $-0.023$ & $[-0.090,\,0.020]$ & 7/17 \\
+Turbidity (FNU) & Upstream, static & $-22.27$ & $[-50.12,-1.54]$ & 12/17 \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+{\footnotesize Negative changes favor the candidate. The 500 paired bootstrap replicates
+resample nodes and seven-day blocks with fixed predictions. Intervals omit model-selection
+uncertainty and adjustment for the number of comparisons.}
+\end{center}
+
+Spatial TV raised pH $R^2$ over the matching quadratic model by 0.101.
+Its predictions captured only 38\% of observed hourly standard deviation at the
+median station, down from 48\%. For temperature, TV raised the median fraction of
+nearly equal neighboring offsets from 39\% to 92\%. For conductance, upstream
+smoothing cut RMSE by 319~\conductanceunit\ below Bartlett Dam and increased it
+by 125~\conductanceunit\ near Cisco. Median station $R^2$ was negative for conductance, pH and turbidity even though
+all three targets had positive pooled skill.
+
+The largest static turbidity gain occurred at Farmington on the San Juan
+($-185$ FNU). The leading space-time Huber model had virtually the same error
+as space-time quadratic. For oxygen, the best graph model (space-time mixed)
+had RMSE 1.076 mg/L, compared with 1.058 mg/L for network-distance interpolation.
+
+{\footnotesize \textbf{Sources.}
+\href{https://github.com/andrewc156/rivernets/commit/71641b4}{RiverNets server commit \texttt{71641b4}}.
+Under \texttt{reports/}, \texttt{hourly\_smoothness\_benchmark.tar.gz} contains
+metrics and \texttt{hourly\_smoothness\_benchmark\_tasks.tar.gz} contains
+the hourly predictions. Historical predictions are under
+\texttt{results/basin\_comparison\_graph\_only/whole/}.}
+\end{document}
