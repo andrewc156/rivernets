@@ -136,7 +136,7 @@ def package_versions():
     return dependencies
 
 
-def limits(cfg, n_nodes, max_rows, grid_hours, tasks, total_test_rows, run):
+def limits(cfg, n_nodes, max_rows, grid_hours, tasks, total_test_rows, fit_calls, run):
     import psutil
     from hourly_smoothness.spacetime import MODELS
     cpus = len(os.sched_getaffinity(0)) if hasattr(os,"sched_getaffinity") else (os.cpu_count() or 1)
@@ -158,7 +158,8 @@ def limits(cfg, n_nodes, max_rows, grid_hours, tasks, total_test_rows, run):
     if pool < 1:
         raise ValueError(f"Budget cannot fit one worker: estimate {per_worker:.2f} GiB plus parent; available budget {mem:.2f} GiB / {cpus} CPUs")
     disk = shutil.disk_usage(run).free/1024**3
-    disk_needed = .08 + total_test_rows*len(cfg["models"])*110/1024**3 + tasks*.0003
+    # Include uncompressed per-inner-fit telemetry as well as predictions, fields and plots.
+    disk_needed = .08 + (total_test_rows*len(cfg["models"])*110 + fit_calls*3000)/1024**3 + tasks*.0003
     if disk < disk_needed:
         raise ValueError(f"Insufficient disk: estimated {disk_needed:.2f} GiB, available {disk:.2f} GiB")
     return dict(workers=pool,threads_per_worker=cfg["threads_per_worker"],available_cpus=cpus,
@@ -188,6 +189,8 @@ def prepare(cfg, run):
     sources = [Path(__file__), *sorted((ROOT/"hourly_smoothness").glob("*.py")),ROOT/"hourly_smoothness/requirements.lock"]
     code = {p.name:file_hash(p) for p in sources}
     folds, masks, jobs = {}, {}, []
+    from hourly_smoothness.timing import _trial_counts
+    trial_bounds = {model: _trial_counts(cfg, model)[1] for model in cfg["models"]}
     max_rows = max_time = total = count = 0
     for target in cfg["targets"]:
         rows,nodes = eligible(data,target,cfg)
@@ -199,11 +202,8 @@ def prepare(cfg, run):
         for held,inner in folds[target].items():
             for model in cfg["models"]:
                 jobs.append((target,model,int(held),inner))
-                n_trials = ((len(cfg["search"]["ridge"]) if model in {"no_graph","network_idw"} else
-                             len(cfg["search"]["lambda"])+len(cfg["search"]["ridge"]))+
-                            len(cfg["variants"][model])+len(cfg["search"]["refine"]))
-                count += 1 + n_trials*len(inner)
-    resources = limits(cfg,len(data.nodes),max_rows,max_time,len(jobs),total,run)
+                count += 1 + trial_bounds[model]*len(inner)
+    resources = limits(cfg,len(data.nodes),max_rows,max_time,len(jobs),total,count,run)
     fingerprint_cfg = {k:v for k,v in cfg.items() if k not in {"workers","memory_budget_gb","output_dir"}}
     stamp = hashlib.sha256(json.dumps([fingerprint_cfg,digest,code,versions,platform.python_version(),folds],
                                       sort_keys=True).encode()).hexdigest()

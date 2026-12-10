@@ -146,8 +146,14 @@ class TrainingFold:
         else:
             self.loss = prepare_loss(Z, y, self.position, self.graph.n)
         if model == "network_idw":
-            self.donors = pd.DataFrame(dict(hour=self.hours, node=self.position, y=self.y_raw)).pivot(
-                index="hour",columns="node",values="y")
+            shape = (self.axis.hours, self.graph.n)
+            coordinates = (self.hours - self.axis.first, self.position)
+            self.donor_values = sparse.csr_matrix((self.y_raw, coordinates), shape=shape)
+            # Stored zero measurements are still donors. Preserve their support
+            # in a separate mask and share the CSR indices for both matrices.
+            self.donor_mask = sparse.csr_matrix(
+                (np.ones(self.donor_values.nnz, dtype=bool),
+                 self.donor_values.indices, self.donor_values.indptr), shape=shape)
         self.anchors = np.unique(self.position)
 
     def fit(self, params):
@@ -169,16 +175,18 @@ class TrainingFold:
         base = self.ym + self.ys*(self.beta[0] + ((X-self.xm)/self.xs) @ self.beta[1:])
         if self.model == "network_idw":
             field = np.zeros(len(base))
-            missing = np.zeros(len(base), dtype=bool)
+            missing = np.ones(len(base), dtype=bool)
+            offset = hours - self.axis.first
+            in_grid = (offset >= 0) & (offset < self.axis.hours)
             for n in np.unique(positions):
-                mask = positions == n
-                dist = _STATE["distances"][n, self.donors.columns.to_numpy()]
-                w = 1./np.maximum(dist, 1.e-6)
-                readings = self.donors.reindex(hours[mask]).to_numpy()
-                denom = np.isfinite(readings) @ w
-                result = np.divide(np.nan_to_num(readings) @ w, denom, out=base[mask].copy(), where=denom>0)
-                field[mask] = result-base[mask]
-                missing[mask] = denom == 0
+                mask = (positions == n) & in_grid
+                clock = offset[mask]
+                weights = 1. / np.maximum(_STATE["distances"][n], 1.e-6)
+                numerator = self.donor_values[clock] @ weights
+                denominator = self.donor_mask[clock] @ weights
+                result = np.divide(numerator, denominator, out=base[mask].copy(), where=denominator > 0)
+                field[mask] = result - base[mask]
+                missing[mask] = denominator == 0
             return base + field, field, missing
         fallback_positions = self.info.get("fallback_nodes",self.info.get("fallback_positions",[]))
         field = self.g[self.axis.block(hours),positions] if self.model in DYNAMIC else self.g[positions]
@@ -264,12 +272,11 @@ def task(target, model, outer, inner):
     regression_only = model in {"no_graph","network_idw"}
     strength = "ridge" if regression_only else "lambda"
     grid = cfg["search"]["ridge"] if regression_only else cfg["search"]["lambda"]
-    for val in grid:
-        evaluate({**base,strength:val},"coarse")
+    for patch in [{}, *cfg["variants"].get(model, [])]:
+        for val in grid:
+            evaluate({**base, **patch, strength: val}, "coarse")
     first = best()
     if first:
-        for alt in cfg["variants"].get(model,[]):
-            evaluate({**first["params"],**alt},"shape")
         if not regression_only:
             for val in cfg["search"]["ridge"]:
                 evaluate({**first["params"],"ridge":val},"ridge")

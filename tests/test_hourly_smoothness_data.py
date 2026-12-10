@@ -70,3 +70,41 @@ def test_changing_outer_and_inner_labels_cannot_change_the_fitted_fold(monkeypat
     rows.loc[holdout, "y"] = np.linspace(-1e6, 1e6, holdout.sum())
     for model in models:
         np.testing.assert_allclose(fit_and_predict(model), before[model], atol=1e-10, rtol=0)
+
+
+def test_sparse_idw_uses_zero_observations_and_actual_utc_hours(monkeypatch):
+    from types import SimpleNamespace
+
+    from scipy import sparse
+
+    from hourly_smoothness import experiment
+    from hourly_smoothness.penalties import GraphOperators
+    from hourly_smoothness.spacetime import Axis
+
+    # Donors 10 and 11 reach held-out node 12 at distances 1 and 3 km.
+    # The disconnected endpoint at position 3 never has a usable donor.
+    edges = pd.DataFrame(dict(source=[0, 1], target=[2, 2], length_km=[1., 3.]))
+    graph = GraphOperators(4, edges)
+    distances = np.array([[0, 4, 1, np.inf], [4, 0, 3, np.inf],
+                          [1, 3, 0, np.inf], [np.inf, np.inf, np.inf, 0]])
+    start = 480_000
+    rows = pd.DataFrame(dict(node=[10, 10, 11, 11, 12, 12], position=[0, 0, 1, 1, 2, 2],
+                             y=[0., 0., 12., 20., 900., 901.]))
+    hours = start + np.array([0, 1, 0, 2, 0, 3])
+    X = np.ones((len(rows), 1))
+    monkeypatch.setattr(experiment, "target_data", lambda _: (rows, X, hours, Axis(start, 4, 1)))
+    monkeypatch.setattr(experiment, "_STATE", dict(graph=graph, data=SimpleNamespace(edges=edges),
+                        distances=distances, cfg={"solver": {"tol": 1e-7, "max_iter": 200}}))
+    fold = experiment.TrainingFold("Turbidity", [12], "network_idw")
+    assert fold.fit({"ridge": .01})["converged"]
+    assert sparse.isspmatrix_csr(fold.donor_values) and sparse.isspmatrix_csr(fold.donor_mask)
+    assert fold.donor_mask.nnz == 4 and fold.donor_mask[1, 0] and not fold.donor_mask[2, 0]
+
+    positions = [2, 2, 2, 2, 3, 2, 2, 2]
+    query_hours = start + np.array([2, 0, 1, 3, 0, 0, -1, 4])
+    pred, field, fallback = fold.predict(np.ones((len(query_hours), 1)), positions, query_hours)
+    # At hour 0, (0/1 + 12/3) / (1/1 + 1/3) = 3. The fallback
+    # for an empty or unreachable hour is the fitted station-balanced mean, 8.
+    np.testing.assert_allclose(pred, [20, 3, 0, 8, 8, 3, 8, 8], atol=1e-8)
+    np.testing.assert_array_equal(fallback, [False, False, False, True, True, False, True, True])
+    np.testing.assert_allclose(field[fallback], 0., atol=1e-12)

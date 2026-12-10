@@ -1,12 +1,19 @@
 """Mathematical regressions independent of the scored water-quality observations."""
 import unittest
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 from scipy.optimize import minimize
 
 import ablation_study as legacy
+from hourly_smoothness import experiment
+from hourly_smoothness.data import HourlyData
 from hourly_smoothness.penalties import FAMILIES, GraphOperators, fit_static
+from hourly_smoothness.timing import _trial_counts, _training_state
 
 
 def toy_graph(reverse=False, length_scale=1.0):
@@ -23,6 +30,32 @@ def toy_graph(reverse=False, length_scale=1.0):
 
 
 class StaticPenaltyChecks(unittest.TestCase):
+    def test_joint_strength_shape_trials_match_checkpoint_budget(self):
+        cfg = dict(defaults={"fractional": {"s": .5, "ridge": .01}},
+                   variants={"fractional": [{"s": 1}, {"s": 2}]},
+                   search={"lambda": [.01, 1.], "ridge": [.01, .2], "refine": [.3]},
+                   solver={"tol": 1e-8, "max_iter": 200}, diagnostic_hours=1, block_hours=2,
+                   seed=17, features=["hour_sin_1"],
+                   sampling={"start": None, "end": None, "min_hours": 1, "max_stations": None})
+        sites = np.repeat([0, 1, 3, 4], 3)
+        hours = pd.date_range("2025-01-01", periods=3, freq="h", tz="UTC")
+        obs = pd.DataFrame(dict(node=sites, position=sites, time=list(hours)*4,
+                                example=sites+np.tile([0., .5, 1.], 4)))
+        data = HourlyData(obs, pd.DataFrame({"node": np.arange(6)}), toy_graph().edges,
+                          {"example": "arb"}, {})
+        with TemporaryDirectory() as tmp, _training_state(cfg, data), patch.object(experiment, "log_event"):
+            experiment._STATE["run"] = Path(tmp)
+            self.assertEqual(experiment.task("example", "fractional", 0, [1]), "ok")
+            paths = list((Path(tmp)/"tasks/example/fractional/0/trials").glob("*.json"))
+            records = [json.loads(p.read_text()) for p in paths]
+            pairs = {(r["params"]["s"], r["params"]["lambda"]) for r in records if r["stage"] == "coarse"}
+            self.assertEqual(pairs, {(s, v) for s in (.5, 1, 2) for v in (.01, 1.)})
+            self.assertEqual(_trial_counts(cfg, "fractional"), (len(records), len(records)))
+            self.assertEqual(len(records), 8)  # 6 coarse, 1 new ridge, 1 refinement
+            previous = {p: p.stat().st_mtime_ns for p in paths}
+            self.assertEqual(experiment.task("example", "fractional", 0, [1]), "ok")
+            self.assertEqual(previous, {p: p.stat().st_mtime_ns for p in paths})
+
     def test_native_quadratic_matches_legacy_kron_holdout(self):
         # Physical confluence 2 was eliminated by the legacy fit. Station 3 stays
         # in the graph, but none of its target measurements enter either solver.

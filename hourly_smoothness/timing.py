@@ -18,13 +18,12 @@ def _trial_counts(cfg, model):
     base = cfg["defaults"][model]
     has_graph = model not in {"network_idw", "no_graph"}
     strength = "lambda" if has_graph else "ridge"
-    coarse = [{**base, strength: v} for v in cfg["search"][strength]]
+    coarse = [{**base, **patch, strength: v} for patch in [{}, *cfg["variants"][model]]
+              for v in cfg["search"][strength]]
     coarse_keys = {exp.trial_hash(p) for p in coarse}
     counts = []
     for first in coarse:
-        additions = [{**first, **patch} for patch in cfg["variants"][model]]
-        if has_graph:
-            additions.extend({**first, "ridge": v} for v in cfg["search"]["ridge"])
+        additions = [{**first, "ridge": v} for v in cfg["search"]["ridge"]] if has_graph else []
         possible = [first, *additions]
         shape_keys = coarse_keys | {exp.trial_hash(p) for p in additions}
         for selected in possible:
@@ -134,7 +133,7 @@ def _project(folds, models, timings, trials, workers):
             max_inner = max(map(len, outer_folds.values()))
             row = dict(target=target, model=model, outer_tasks=n_outer,
                        unique_candidates_per_outer=list(trials[model]),
-                       solver_call_range=[n_outer+n*n_inner for n in trials[model]])
+                       model_fit_call_range=[n_outer+n*n_inner for n in trials[model]])
             if inner["predict_seconds"] is None or outer["predict_seconds"] is None:
                 row["worker_hours_range"] = None
                 complete = False
