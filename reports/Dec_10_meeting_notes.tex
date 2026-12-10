@@ -1,0 +1,143 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,booktabs,caption}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={December 10, 2026 Meeting Notes},pdfsubject={Water-quality prediction across three Colorado River basin definitions},pdfauthor={RiverNets}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\captionsetup{font=small,labelfont=bf,skip=5pt,hypcap=false,labelsep=period}
+\newcommand{\mast}[1]{{\small RIVERNETS \hfill #1\par}\vspace{0.5em}}
+\newcommand{\subhead}[1]{\par\medskip{\large\bfseries #1\par}\smallskip}
+\begin{document}
+\mast{COLORADO RIVER BASIN}
+{\LARGE\bfseries December 10, 2026 Meeting Notes\par}
+{\large Whole basin, Upper Basin, and Upper Basin excluding the San Juan\par}
+
+Which training region best predicts water quality at an unobserved station? On the
+same retained stations, the Graph-Laplacian model trained without the San Juan
+had the highest $R^2$ for specific conductance, pH, and turbidity. The Upper
+Basin fit led for dissolved oxygen, and the whole-basin fit led for temperature.
+
+\subhead{How the comparison was made}
+We refit the model on three nested river networks. The whole basin contained
+26 monitoring nodes. The Upper Basin contained 22 above Lees Ferry, across four
+groups (Colorado headwaters, Green, Gunnison/Colorado--Dolores, and San Juan).
+Removing the four San Juan nodes left 18. The number with observations varied
+by target. The graph model estimates a shared response to predictors and a
+station offset that varies smoothly along the river network.
+
+Each outer validation fold held out one monitoring node and all its hours.
+The remaining nodes supplied the inner folds for choosing predictors, graph
+weights, and penalties. We pooled the predictions and gave each node equal
+total weight. Under this $R^2$ definition, zero means the predictions have
+the same squared error as the weighted mean of the evaluated observations.
+
+\begin{center}
+\captionof{table}{Graph-Laplacian $R^2$ on each fit's own basin. Parentheses give eligible nodes.}
+\label{tab:own}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Target & Whole basin & Upper Basin & Upper minus San Juan \\
+\midrule
+Specific conductance & 0.3847 (24) & 0.4523 (21) & 0.4327 (18) \\
+pH & 0.1173 (19) & 0.1016 (16) & 0.2319 (12) \\
+Dissolved oxygen & 0.6996 (17) & 0.8223 (14) & 0.8116 (13) \\
+Water temperature & 0.8634 (24) & 0.8883 (21) & 0.8858 (18) \\
+Turbidity & 0.1043 (17) & 0.1428 (16) & 0.0727 (12) \\
+\bottomrule
+\end{tabular*}
+\end{center}
+
+\begin{center}
+\captionof{table}{Graph-Laplacian $R^2$ on identical retained station-hours outside the San Juan.}
+\label{tab:matched}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule
+& & & \multicolumn{3}{c}{Training basin} & \multicolumn{1}{c}{Change} \\
+\cmidrule(lr){4-6}
+Target & Nodes & Node-hours & Whole & Upper & Upper minus SJ & $\Delta R^2$ \\
+\midrule
+Specific conductance & 18 & 108,999 & $0.3810$ & $0.4081$ & $\mathbf{0.4327}$ & $+0.0246$ \\
+pH & 12 & 86,331 & $0.2159$ & $0.1682$ & $\mathbf{0.2319}$ & $+0.0637$ \\
+Dissolved oxygen & 13 & 88,917 & $0.7963$ & $\mathbf{0.8140}$ & $0.8116$ & $-0.0024$ \\
+Water temperature & 18 & 108,999 & $\mathbf{0.9002}$ & $0.8844$ & $0.8858$ & $+0.0014$ \\
+Turbidity & 12 & 71,969 & $-0.0825$ & $-0.0739$ & $\mathbf{0.0727}$ & $+0.1467$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+{\footnotesize SJ = San Juan. Bold marks the highest score per target.
+$\Delta R^2$ is the change after removing San Juan nodes from Upper Basin training.}
+\end{center}
+
+\textbf{Why the turbidity result changes.} In Table~\ref{tab:own}, the Upper Basin
+fit scored 0.1428 on 16 nodes. On the 12 retained nodes that same fit scored
+$-0.0739$. Retraining without the San Juan raised the score to 0.0727 on those
+same 12 nodes. RMSE fell from 271.32 to 252.11~FNU, with lower error at nine
+nodes. Only the second comparison holds both the observations and the $R^2$
+denominator fixed.
+
+\newpage
+\mast{DECEMBER 10, 2026}
+{\LARGE\bfseries Where the graph model led\par}
+
+Among the eight models benchmarked in every basin, the Graph-Laplacian model
+led for specific conductance in all three regions and for pH across the whole
+basin. Gradient boosting led for four of the five Upper Basin targets. After
+San Juan exclusion, random forest had the highest dissolved oxygen score
+(0.8418), followed by gradient boosting (0.8373).
+
+\begin{center}
+\captionof{table}{Held-out $R^2$ for all eight reference models, scored within each training basin.}
+\label{tab:models}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrrrr@{}}
+\toprule
+Target & Mean & OLS & Ridge & EN & GAM & RF & GB & Graph \\
+\midrule
+\multicolumn{9}{@{}l}{\textbf{Whole basin}} \\
+Specific conductance & $-0.0623$ & $-0.0987$ & $-0.1096$ & $-0.1089$ & $0.0218$ & $-0.1740$ & $-0.0939$ & $\mathbf{0.3847}$ \\
+pH & $-0.0301$ & $-0.0138$ & $0.0029$ & $0.0226$ & $0.0117$ & $-0.2685$ & $-0.1713$ & $\mathbf{0.1173}$ \\
+Dissolved oxygen & $-0.0286$ & $0.6951$ & $0.7008$ & $0.7048$ & $0.7076$ & $0.6845$ & $\mathbf{0.7327}$ & $0.6996$ \\
+Water temperature & $-0.0327$ & $0.8634$ & $\mathbf{0.8640}$ & $0.8635$ & $0.8382$ & $0.7579$ & $0.8326$ & $0.8634$ \\
+Turbidity & $-0.0271$ & $0.1360$ & $0.1362$ & $0.1362$ & $0.0910$ & $0.0996$ & $\mathbf{0.3911}$ & $0.1043$ \\
+\addlinespace[4pt]
+\multicolumn{9}{@{}l}{\textbf{Upper Basin}} \\
+Specific conductance & $-0.0708$ & $-0.1798$ & $-0.1416$ & $-0.1480$ & $-0.1580$ & $-0.1988$ & $-0.3432$ & $\mathbf{0.4523}$ \\
+pH & $-0.0303$ & $0.0056$ & $0.0095$ & $0.0470$ & $-0.0618$ & $-0.0286$ & $\mathbf{0.2518}$ & $0.1016$ \\
+Dissolved oxygen & $-0.0302$ & $0.8238$ & $0.8230$ & $0.8243$ & $0.8138$ & $0.8404$ & $\mathbf{0.8407}$ & $0.8223$ \\
+Water temperature & $-0.0336$ & $0.9006$ & $0.9014$ & $0.9011$ & $0.8632$ & $0.8918$ & $\mathbf{0.9131}$ & $0.8883$ \\
+Turbidity & $-0.0283$ & $0.1387$ & $0.1458$ & $0.1448$ & $0.0642$ & $0.1050$ & $\mathbf{0.3293}$ & $0.1428$ \\
+\addlinespace[4pt]
+\multicolumn{9}{@{}l}{\textbf{Upper Basin minus San Juan}} \\
+Specific conductance & $-0.0803$ & $-0.0522$ & $0.0872$ & $0.0878$ & $-0.0379$ & $-0.1854$ & $-0.0302$ & $\mathbf{0.4327}$ \\
+pH & $-0.0517$ & $-0.0964$ & $0.0045$ & $-0.0086$ & $0.2274$ & $0.0240$ & $\mathbf{0.4035}$ & $0.2319$ \\
+Dissolved oxygen & $-0.0345$ & $0.8138$ & $0.8144$ & $0.8144$ & $0.8107$ & $\mathbf{0.8418}$ & $0.8373$ & $0.8116$ \\
+Water temperature & $-0.0404$ & $0.8978$ & $0.8992$ & $0.8986$ & $-1.1485$ & $0.8728$ & $\mathbf{0.9014}$ & $0.8858$ \\
+Turbidity & $-0.0117$ & $0.0650$ & $0.0745$ & $0.0745$ & $0.0379$ & $0.0148$ & $\mathbf{0.1323}$ & $0.0727$ \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+{\footnotesize Bold marks the highest observed $R^2$ in each row. Mean is the
+training-fold mean. OLS = ordinary least squares, EN = elastic net, GAM = spline
+generalized additive model, RF = random forest, GB = gradient boosting,
+Graph = Graph-Laplacian regression.}
+\end{center}
+
+\subhead{How sensitive are the gains?}
+On identical retained observations (Table~\ref{tab:matched}), removing the San
+Juan from training raised conductance $R^2$ by 0.0246. The result depended on
+the Dolores River station. Omitting it from scoring changed the difference
+to $-0.0301$. For turbidity, the gain remained positive after omitting each
+retained station in turn ($+0.1152$ to $+0.2227$). These checks reuse the
+held-out predictions and show how much individual stations influence the result.
+
+\textbf{Graph variants.} Allowing the graph's seasonal response to vary by node
+gave turbidity $R^2$ of 0.1921 (whole), 0.1969 (Upper), and 0.0383 (Upper minus
+San Juan), each on its own basin. In a separate Upper Basin experiment, a
+discharge correction raised conductance $R^2$ from 0.4523 to 0.4776 on the
+same 21 nodes. Only the Upper Basin has this correction in the three-basin archive.
+
+\end{document}
