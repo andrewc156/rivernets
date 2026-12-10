@@ -1,0 +1,63 @@
+% Copy this file under a new name for each report.
+% From the reports directory, compile with: latexmk -pdf your_report.tex
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.8in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,booktabs,caption}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\reporttitle}{Research report title}
+\newcommand{\reportsubtitle}{Study region and model comparison}
+\newcommand{\reportdate}{Month Year}
+\hypersetup{pdftitle={\reporttitle},pdfauthor={RiverNets}}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\captionsetup{font=small,labelfont=bf,skip=5pt,hypcap=false,labelsep=period}
+\newcommand{\subhead}[1]{\par\medskip{\large\bfseries #1\par}\smallskip}
+
+\begin{document}
+{\small RIVERNETS \hfill \MakeUppercase{\reportdate}\par}
+\vspace{0.5em}
+{\LARGE\bfseries \reporttitle\par}
+{\large \reportsubtitle\par}
+
+[State the research question. Give the main finding in one sentence, including
+the target, the size of the change, and the stations to which it applies.]
+
+\subhead{Study design}
+[Identify the basin, observation period, and models being compared. Describe
+what each model could use to predict water quality at a held-out station.]
+
+[Describe how stations were held out, how model settings were selected, and
+how observations were weighted for scoring.]
+
+\subhead{Results}
+% This table is for paired comparisons on the same held-out observations.
+% Replace the model names in the header and the dashes with scores and counts.
+% Change the metric, caption, or target rows to suit the experiment.
+\begin{center}
+\captionof{table}{Model performance on matched held-out station-hours.}
+\label{tab:results}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrr@{}}
+\toprule
+Target & Nodes & Node-hours & Reference $R^2$ & Candidate $R^2$ & $\Delta R^2$ \\
+\midrule
+Specific conductance & --- & --- & --- & --- & --- \\
+pH                   & --- & --- & --- & --- & --- \\
+Dissolved oxygen     & --- & --- & --- & --- & --- \\
+Water temperature    & --- & --- & --- & --- & --- \\
+Turbidity            & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular*}
+\par\smallskip
+{\footnotesize $\Delta R^2$ is the candidate score minus the reference score.}
+\end{center}
+
+\subhead{Interpretation}
+[Use Table~\ref{tab:results} to explain which targets benefited and by how much.
+If one basin or station drove a change, give its contribution or the score when
+that station was omitted.]
+
+\end{document}
