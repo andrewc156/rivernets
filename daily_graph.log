@@ -1,0 +1,47 @@
+Daily refit | whole | Specific conductance | 9 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/whole/sc/run.log
+Daily refit | whole | pH | 9 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/whole/ph/run.log
+Daily refit | whole | DO concentration | 9 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/whole/oxygen/run.log
+Daily refit | whole | Water temperature | 9 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/whole/temperature/run.log
+Daily refit | whole | Turbidity | 9 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/whole/turbidity/run.log
+Daily refit | upper | Specific conductance | 9 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper/sc/run.log
+Daily refit | upper | pH | 9 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper/ph/run.log
+Daily refit | upper | DO concentration | 9 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper/oxygen/run.log
+Daily refit | upper | Water temperature | 8 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper/temperature/run.log
+Daily refit | upper | Turbidity | 8 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper/turbidity/run.log
+Daily refit | upper_minus_san_juan | Specific conductance | 8 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper_minus_san_juan/sc/run.log
+Daily refit | upper_minus_san_juan | pH | 8 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper_minus_san_juan/ph/run.log
+Daily refit | upper_minus_san_juan | DO concentration | 8 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper_minus_san_juan/oxygen/run.log
+Daily refit | upper_minus_san_juan | Water temperature | 8 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper_minus_san_juan/temperature/run.log
+Daily refit | upper_minus_san_juan | Turbidity | 8 workers | /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full/fits/upper_minus_san_juan/turbidity/run.log
+               basin               target          method  nodes  days     nse  kge_2009      r2     rmse     unit
+               whole Specific conductance hourly_averaged     24  6020  0.3902    0.4332  0.3902 343.8086    µS/cm
+               whole Specific conductance     daily_refit     24  6020  0.3880    0.4322  0.3880 344.4158    µS/cm
+               whole                   pH hourly_averaged     19  5024  0.0941    0.1043  0.0941   0.1969 pH units
+               whole                   pH     daily_refit     19  5024  0.0979    0.1077  0.0979   0.1965 pH units
+               whole     DO concentration hourly_averaged     17  4757  0.7986    0.8916  0.7986   0.7253     mg/L
+               whole     DO concentration     daily_refit     17  4757  0.8011    0.8973  0.8011   0.7208     mg/L
+               whole    Water temperature hourly_averaged     24  6020  0.8690    0.9022  0.8690   2.5409       °C
+               whole    Water temperature     daily_refit     24  6020  0.8690    0.9022  0.8690   2.5407       °C
+               whole            Turbidity hourly_averaged     17  3746 -0.0669    0.0830 -0.0669 383.1695      FNU
+               whole            Turbidity     daily_refit     17  3746  0.0946    0.0770  0.0946 352.9813      FNU
+               upper Specific conductance hourly_averaged     21  5205  0.4591    0.4917  0.4591 338.4934    µS/cm
+               upper Specific conductance     daily_refit     21  5205  0.4598    0.4929  0.4598 338.2801    µS/cm
+               upper                   pH hourly_averaged     16  4231  0.0639    0.0745  0.0639   0.2030 pH units
+               upper                   pH     daily_refit     16  4231  0.0648    0.0634  0.0648   0.2029 pH units
+               upper     DO concentration hourly_averaged     14  4040  0.9329    0.9428  0.9329   0.4367     mg/L
+               upper     DO concentration     daily_refit     14  4040  0.9307    0.9461  0.9307   0.4437     mg/L
+               upper    Water temperature hourly_averaged     21  5205  0.8938    0.9272  0.8938   2.3197       °C
+               upper    Water temperature     daily_refit     21  5205  0.8942    0.9268  0.8942   2.3152       °C
+               upper            Turbidity hourly_averaged     16  3571  0.0193    0.1482  0.0193 377.3072      FNU
+               upper            Turbidity     daily_refit     16  3571  0.1016    0.0940  0.1016 361.1386      FNU
+upper_minus_san_juan Specific conductance hourly_averaged     18  4525  0.4382    0.4639  0.4382 350.9908    µS/cm
+upper_minus_san_juan Specific conductance     daily_refit     18  4525  0.4388    0.4651  0.4388 350.8137    µS/cm
+upper_minus_san_juan                   pH hourly_averaged     12  3586  0.2206    0.2749  0.2206   0.1661 pH units
+upper_minus_san_juan                   pH     daily_refit     12  3586  0.2124    0.2487  0.2124   0.1669 pH units
+upper_minus_san_juan     DO concentration hourly_averaged     13  3690  0.9269    0.9364  0.9269   0.4496     mg/L
+upper_minus_san_juan     DO concentration     daily_refit     13  3690  0.9252    0.9466  0.9252   0.4551     mg/L
+upper_minus_san_juan    Water temperature hourly_averaged     18  4525  0.8918    0.9304  0.8918   2.3315       °C
+upper_minus_san_juan    Water temperature     daily_refit     18  4525  0.8920    0.9308  0.8920   2.3293       °C
+upper_minus_san_juan            Turbidity hourly_averaged     12  2976  0.0937    0.0244  0.0937 217.9877      FNU
+upper_minus_san_juan            Turbidity     daily_refit     12  2976  0.0942    0.0234  0.0942 217.9329      FNU
+Results: /home/achincea/rivernets/making_the_graph/rivernets-github/results/daily_graph/min18/full

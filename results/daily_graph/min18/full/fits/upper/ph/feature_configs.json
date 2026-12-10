@@ -1,0 +1,85 @@
+{
+  "pH": {
+    "configured": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1"
+    ],
+    "K=1 | local_slope": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1",
+      "local_slope"
+    ],
+    "K=1 | reduced": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1",
+      "elevation_m",
+      "log_upa",
+      "local_slope"
+    ],
+    "K=2 | none": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1",
+      "doy_sin_2",
+      "doy_cos_2"
+    ],
+    "K=2 | local_slope": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1",
+      "doy_sin_2",
+      "doy_cos_2",
+      "local_slope"
+    ],
+    "K=2 | reduced": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1",
+      "doy_sin_2",
+      "doy_cos_2",
+      "elevation_m",
+      "log_upa",
+      "local_slope"
+    ],
+    "K=4 | none": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1",
+      "doy_sin_2",
+      "doy_cos_2",
+      "doy_sin_3",
+      "doy_cos_3",
+      "doy_sin_4",
+      "doy_cos_4"
+    ],
+    "K=4 | local_slope": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1",
+      "doy_sin_2",
+      "doy_cos_2",
+      "doy_sin_3",
+      "doy_cos_3",
+      "doy_sin_4",
+      "doy_cos_4",
+      "local_slope"
+    ],
+    "K=4 | reduced": [
+      "Specific conductance",
+      "doy_sin_1",
+      "doy_cos_1",
+      "doy_sin_2",
+      "doy_cos_2",
+      "doy_sin_3",
+      "doy_cos_3",
+      "doy_sin_4",
+      "doy_cos_4",
+      "elevation_m",
+      "log_upa",
+      "local_slope"
+    ]
+  }
+}
