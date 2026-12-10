@@ -258,3 +258,50 @@ four separate sessions finish, run
 `../.venv/bin/python run_graph_target_experiments.py all --cpus 128` to collect
 the combined `metrics.csv` from those fits. Add `--smoke` for a reduced-grid
 check in a separate output directory.
+
+### Daily water-quality experiment
+
+From `making_the_graph` on the server, start one session for all five targets and
+all three training regions (whole basin, Upper Basin, and Upper Basin excluding the
+San Juan). The 15 independent Graph-Laplacian fits share 128 workers across targets,
+basins, and inner validation folds.
+
+```sh
+git pull --ff-only origin main
+tmux new-session -d -s daily-graph '../.venv/bin/python -u run_daily_graph_experiment.py --cpus 128 > daily_graph.log 2>&1'
+tail -f daily_graph.log
+```
+
+Each station-day is the arithmetic mean over the eligible hours of a UTC calendar
+day. The default requires at least 18 distinct hours with observations for the
+target and its benchmark inputs. Use `--min-hours 24` for complete days. Both
+methods are evaluated on the same stations, dates and observed daily means.
+
+- `hourly_averaged` averages the archived, held-out predictions from the hourly
+  graph model over the same hours as the daily observations. To calculate this
+  comparison immediately, run `../.venv/bin/python run_daily_graph_experiment.py --hourly-only`.
+- `daily_refit` fits and tunes the graph directly on daily target and predictor
+  means using nested leave-one-node-out validation. The daily model keeps
+  seasonal harmonics and omits hour-of-day harmonics and their interactions.
+
+The full run writes to `results/daily_graph/min18/full/`. Rerunning the same
+command reuses completed fits. Logs are under `fits/<basin>/<target>/run.log`.
+Use `--basin upper --target sc` for a single experiment. Filtered runs, coverage
+thresholds, the `--hourly-only` option and the reduced-grid `--smoke` check
+have separate output folders.
+
+| File | Contents |
+| --- | --- |
+| `metrics.csv` | Daily NSE, original KGE (2009), R² and RMSE for each method, target and training basin, scored on that basin’s eligible stations. Each station contributes equal weight and `days` counts station-days. |
+| `common_station_metrics.csv` | The same metrics for all three fits on identical retained station-days outside the San Juan. Written when all basins are selected. |
+| `station_metrics.csv` | Scores for individual stations, with equal weight per eligible day. |
+| `daily_predictions.csv.gz` | Station, UTC date, contributing hour count, observed daily mean and the predicted daily means. |
+
+Here R² and NSE both equal one minus squared prediction error divided by squared
+deviation from the weighted observed mean, so their values coincide. RMSE
+retains the target’s units. Original KGE combines correlation (`r`), the
+predicted-to-observed standard-deviation ratio (`alpha`), and the mean ratio
+(`beta`). The CSV leaves mathematically undefined scores blank, for example
+station NSE when the observed series is constant. Temperature uses °C and pH
+uses the reported pH scale, so keep those scales fixed when comparing KGE.
+[NSE and KGE definitions](https://hess.copernicus.org/articles/23/4323/2019/)

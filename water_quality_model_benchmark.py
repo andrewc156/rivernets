@@ -25,6 +25,14 @@ BENCHMARK_DIR = Path("data/benchmark_data")
 BASIN = os.environ.get("BENCHMARK_BASIN", "whole")
 if BASIN not in ("whole", "upper", "upper_minus_san_juan"):
     raise ValueError("BENCHMARK_BASIN must be whole, upper, or upper_minus_san_juan")
+# Set this to 1--24 to refit on UTC station-day means in a separate output folder.
+DAILY_MIN_HOURS = None
+if "BENCHMARK_DAILY_MIN_HOURS" in os.environ:
+    DAILY_MIN_HOURS = int(os.environ["BENCHMARK_DAILY_MIN_HOURS"])
+    if not 1 <= DAILY_MIN_HOURS <= 24:
+        raise ValueError("BENCHMARK_DAILY_MIN_HOURS must be between 1 and 24")
+    if not os.environ.get("BENCHMARK_RESULTS_DIR"):
+        raise ValueError("Daily runs require a dedicated BENCHMARK_RESULTS_DIR")
 GRAPH_PENALTY_TEST = os.environ.get("BENCHMARK_GRAPH_PENALTY_TEST", "")
 if GRAPH_PENALTY_TEST not in (
     "", "covariates", "anchor-0.01", "anchor-0.1", "mixing-pairwise", "mixing-half",
@@ -2580,6 +2588,7 @@ def benchmark_target_nested_loo(
         node_col,
         target,
         *features_union,
+        *(["date", "n_hours"] if DAILY_MIN_HOURS is not None else []),
         *(["do_sat"] if do_departure else []),
         *(["time"] if TIME_SPLIT or SPLIT == "time_within" or NEIGHBOUR else []),
         *(["orig"] if HISTORY_DIR else [])
@@ -2607,6 +2616,8 @@ def benchmark_target_nested_loo(
         .drop_duplicates()
         .tolist()
     )
+    if DAILY_MIN_HOURS is not None and len(nodes) < 3:
+        raise ValueError(f"{target}: fewer than three stations have qualifying days for nested LOO")
 
     if HISTORY_DIR:
         # only stations with current rows are tested; the others always train
@@ -2878,6 +2889,8 @@ def benchmark_target_nested_loo(
             prediction_rows
         )
     )
+    if DAILY_MIN_HOURS is not None:
+        predictions = predictions.join(work[["date", "n_hours"]], on="row_index", validate="many_to_one")
 
     tuning = (
         pd.DataFrame(
@@ -2968,6 +2981,19 @@ if RUN_TARGETS:
     TARGET_CONFIGS = {t: TARGET_CONFIGS[t] for t in RUN_TARGETS}
 
 MODEL_NAMES = RUN_MODELS or [*MODEL_CANDIDATES, GRAPH_MODEL_NAME]
+if DAILY_MIN_HOURS is not None:
+    from daily_graph_data import daily_model_rows
+
+    if MODEL_NAMES != [GRAPH_MODEL_NAME] or SPLIT != "loo" or GRAPH_SELECT != "loo":
+        raise ValueError("Daily refits require the graph-only benchmark with nested leave-one-node-out tuning")
+    if any((TIME_SPLIT, DISCHARGE_MODE, NEIGHBOUR, HISTORY_DIR, YEAR_EFFECT, RAIN, DAYMET,
+            DOSAT, DOSAT_TRAILING, TAILWATER, RUNOFF, PHDIEL, PHDIEL_TRAILING, AIRTEMP,
+            GRAPH_PENALTY_TEST, GRAPH_VARYING_COLS, GRAPH_LOG_TARGETS, GRAPH_AVERAGE_TOP != 1,
+            GRAPH_EXTENDED, "upstream" in FS_STATIC_OPTIONS)):
+        raise ValueError("Daily refits use the baseline graph and its seasonal, static and chemistry predictors")
+    for target, cfg in TARGET_CONFIGS.items():
+        cfg["df"], cfg["candidates"] = daily_model_rows(cfg["df"], target, cfg["candidates"], DAILY_MIN_HOURS)
+
 if DOSAT_TRAILING == "departure" and (MODEL_NAMES != [GRAPH_MODEL_NAME] or "DO concentration" in GRAPH_LOG_TARGETS):
     raise ValueError("The DO departure experiment requires raw-target Graph-Laplacian regression")
 if GRAPH_PENALTY_TEST and (
@@ -3279,6 +3305,12 @@ benchmark_config = {
 }
 if TAILWATER_AIR_INTERACTION:
     benchmark_config["graph_laplacian"]["tailwater_air_interaction"] = TAILWATER_AIR_INTERACTION
+if DAILY_MIN_HOURS is not None:
+    benchmark_config["daily_aggregation"] = {
+        "timezone": "UTC", "min_hours": DAILY_MIN_HOURS,
+        "method": "mean over complete benchmark hours at each node; hour-of-day terms removed",
+        "key": ["target", "node", "date"], "row_index": "first contributing hourly source row",
+    }
 if DOSAT_TRAILING:
     benchmark_config["graph_laplacian"]["dosat_trailing"] = DOSAT_TRAILING
 if PHDIEL_TRAILING:

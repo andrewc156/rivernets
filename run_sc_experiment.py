@@ -24,7 +24,7 @@ ARMS = {
 DOLORES = 96751415
 
 
-def run_arm(out, arm, options, jobs, smoke, *, target="Specific conductance"):
+def run_arm(out, arm, options, jobs, smoke, *, target="Specific conductance", basin="upper"):
     directory = out / arm
     directory.mkdir(exist_ok=True)
     done = directory / ".complete"
@@ -34,7 +34,7 @@ def run_arm(out, arm, options, jobs, smoke, *, target="Specific conductance"):
     for key in ["OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS",
                 "BLIS_NUM_THREADS", "NUMEXPR_NUM_THREADS"]:
         env[key] = "1"
-    env.update(BENCHMARK_BASIN="upper", BENCHMARK_TARGETS=target,
+    env.update(BENCHMARK_BASIN=basin, BENCHMARK_TARGETS=target,
                BENCHMARK_MODELS="Graph-Laplacian", BENCHMARK_SPLIT="loo",
                BENCHMARK_GRAPH_INNER_JOBS=str(jobs), BENCHMARK_RESULTS_DIR=str(directory), **options)
     if smoke:
