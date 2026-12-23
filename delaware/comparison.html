@@ -1,0 +1,412 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Delaware River Basin · Conductance at unmonitored reaches</title>
+<style>
+:root{
+  color-scheme:light dark;
+  --ink:var(--foreground,light-dark(#172c3c,#e3eff4));
+  --quiet:var(--muted-foreground,light-dark(#4a6173,#a9bbc8));
+  --line:var(--border,light-dark(#d7e0e6,#354752));
+  --pale:var(--secondary,light-dark(#edf3f6,#21323e));
+  --river:var(--chart-2,light-dark(#087d79,#64d4c8));
+  --paper:var(--chart-1,light-dark(#4757aa,#a8affe));
+  --warm:var(--chart-5,light-dark(#af4f22,#ffa571));
+  --code:var(--font-mono,ui-monospace,monospace);
+}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.5 var(--font-sans,system-ui,sans-serif);font-variant-numeric:tabular-nums}
+main{max-width:890px;margin:auto}
+p,h1,h2,h3{margin:0}
+h1{font-size:clamp(19px,3vw,25px);line-height:1.24;letter-spacing:-.04em;font-weight:650}
+h2{font-size:17px;letter-spacing:-.02em;font-weight:650;line-height:1.3}
+h3{font-weight:650;font-size:14px}
+small,.note,.sub{font-size:12px;color:var(--quiet)}
+.sub{margin-top:5px;font-size:13px}
+.label{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--quiet);font-weight:650}
+nav,.row,.inputs,.tag,.legend,.control,.stat{display:flex;align-items:center}
+nav{margin:14px 0 17px;border-bottom:1px solid var(--line);gap:20px;flex-wrap:wrap;row-gap:0}
+button,select{font:inherit;font-size:13px;color:var(--ink);border:1px solid var(--line);background:transparent;border-radius:6px;cursor:pointer}
+button{padding:6px 10px}
+select{max-width:100%;padding:6px 23px 6px 8px}
+option{background:var(--background,Canvas)}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--ring,var(--river));outline-offset:2px}
+nav button{font-weight:530;color:var(--quiet);padding:7px 0 8px;border:0;border-radius:0;box-shadow:0 1px transparent}
+nav button[aria-pressed=true]{color:var(--ink);box-shadow:0 2px var(--river)}
+button:hover{color:var(--ink);background:var(--pale)}
+nav button:hover{background:transparent}
+.inputs,.row,.legend,.control{gap:8px;flex-wrap:wrap}
+.row{justify-content:space-between;gap:12px}
+.control{font-size:12px;color:var(--quiet);gap:6px}
+.inputs{gap:10px;margin:14px 0 10px}
+.legend{gap:15px;font-size:12px;color:var(--quiet)}
+.tag{gap:6px}
+.swatch{display:inline-block;background:var(--river);height:9px;width:9px;border-radius:2px;flex-shrink:0}
+.paper{background:var(--paper)}.warm{background:var(--warm)}.neutral{background:var(--quiet)}
+input{accent-color:var(--river);margin:0}
+label{cursor:pointer}
+.block{margin-top:18px;border-top:1px solid var(--line);padding-top:16px}
+.barrow,.axis{display:grid;grid-template-columns:minmax(120px,33%) 1fr 55px;gap:9px;align-items:center}
+.barrow{font-size:13px;min-height:30px;line-height:1.3;padding:3px 0}
+.barrow strong{font-weight:600;text-align:right}
+.track{position:relative;height:14px;background:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px 25%);border-right:1px solid var(--line)}
+.fill{height:100%;background:var(--river);position:absolute;left:0;border-radius:0 3px 3px 0}
+.fill.ref{background:var(--paper)}
+.axis{color:var(--quiet);font:11px var(--code);margin-top:5px}
+.axis .ticks{display:flex;justify-content:space-between}
+.group{font-size:11px;text-transform:uppercase;letter-spacing:.07em;font-weight:620;color:var(--quiet);margin:13px 0 4px}
+.call{border-left:3px solid var(--river);padding-left:11px;margin-top:16px;font-size:13px}
+.meta{margin-top:12px;line-height:1.55;color:var(--quiet);font-size:12px}
+.items{display:flex;gap:24px;flex-wrap:wrap;margin-top:10px}
+.items b{font-size:20px;display:block;letter-spacing:-.03em;font-weight:600}
+.items span{font-size:12px;color:var(--quiet)}
+.scroll{max-width:100%;overflow-x:auto}
+table{border-collapse:collapse;width:100%;font:13px/1.45 var(--font-sans,system-ui,sans-serif);font-variant-numeric:tabular-nums;margin-top:8px}
+td,th{padding:8px 6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line);font-weight:400}
+th{font-size:12px;color:var(--quiet);vertical-align:bottom;font-weight:500}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+.best{color:var(--ink);font-weight:700;background:color-mix(in srgb,var(--river) 12%,transparent)}
+tr.em td{font-weight:600}
+details{margin:13px 0;font-size:13px}
+summary{cursor:pointer;line-height:1.6;color:var(--ink);font-weight:550}
+summary::marker{color:var(--quiet)}
+.pair{display:grid;grid-template-columns:130px 1fr;align-items:center;margin:18px 0}
+.pair div:first-child{font-weight:550}
+.pair .barrow{grid-template-columns:1fr 56px;min-height:24px}
+.pair .barrow strong{font:12px var(--code)}
+.pair .track{background:var(--pale);height:12px;border:0}
+.zero{position:absolute;top:-2px;height:16px;border-left:1px solid var(--quiet);z-index:1}
+.pair .fill{border-radius:2px}
+.pair .other{background:var(--quiet)}
+#curves{display:block;width:100%;overflow:visible;margin:16px 0 0}
+#curves text{font:12px var(--font-sans,system-ui,sans-serif);fill:var(--quiet)}
+.choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.choice label{min-width:0;display:grid;gap:5px}
+.choice select{width:100%;min-width:0;text-overflow:ellipsis}
+#mapLayout{display:grid;grid-template-columns:minmax(205px,43%) 1fr;gap:18px;margin-top:12px;align-items:start}
+#plot{height:450px;display:block;max-width:100%;width:100%;overflow:visible}
+#plot circle.pick{cursor:pointer;stroke:var(--background,Canvas);stroke-width:.8px}
+#plot circle.pick:hover{stroke:var(--ink);stroke-width:1.5px}
+#places{max-width:100%;width:100%;margin:8px 0 12px}
+#siteTitle{font-size:15px;overflow-wrap:anywhere;line-height:1.38}
+#details{min-width:0}
+#mapLegend{gap:10px;margin-top:10px}
+#mapLegend label{font-size:12px}
+#siteChart{margin-top:10px}
+#siteChart .barrow{grid-template-columns:91px 1fr 47px}
+#siteChart .track{height:11px}
+#siteChart .barrow strong{font-size:12px}
+#siteChart .barrow:nth-child(3) .fill{background:var(--quiet)}
+#siteChart .barrow:nth-child(2) .fill{background:var(--paper)}
+footer{font-size:11px;color:var(--quiet);margin-top:20px;border-top:1px solid var(--line);padding-top:10px;display:flex;gap:12px;flex-wrap:wrap}
+a{color:inherit;text-decoration:underline;text-underline-offset:2px}
+[hidden]{display:none!important}
+@media(max-width:520px){
+  nav{gap:13px;row-gap:0;margin:10px 0 14px}
+  nav button{font-size:12px}
+  .barrow,.axis{grid-template-columns:minmax(91px,39%) 1fr 41px;gap:6px;font-size:12px}
+  .axis{font-size:10px}.inputs{gap:7px}.row{gap:7px}
+  .items{gap:13px}.items b{font-size:18px}
+  th,td{padding:6px 5px;font-size:12px}
+  .pair{grid-template-columns:98px 1fr;font-size:12px}
+  .choice{grid-template-columns:1fr}
+  #curves text{font-size:17px}
+  #mapLayout{grid-template-columns:1fr;gap:12px}
+  #plot{height:350px}#mapLegend{margin-top:14px}
+}
+@media print{nav,.inputs,footer{display:none}body{color:#152733}section[hidden]{display:block!important;break-before:page}*{print-color-adjust:exact}}
+</style></head>
+<body>
+<main>
+<h1>Delaware River Basin</h1>
+<p class="sub">Daily water quality · September 1984 to December 2021</p>
+<nav aria-label="Comparison views">
+<button data-pane="holdout" aria-pressed="true">Paper test</button>
+<button data-pane="distribution" aria-pressed="false">By reach</button>
+<button data-pane="transfer" aria-pressed="false">Spatial test</button>
+<button data-pane="outcomes" aria-pressed="false">Poster models</button>
+<button data-pane="network" aria-pressed="false">Reach map</button>
+</nav>
+<section id="holdout">
+<h2>Specific conductance at 53 held-out reaches</h2>
+<p class="sub">Each model is scored on the same 18,608 observed reach-days.</p>
+<div class="inputs">
+<label class="control">Metric <select id="metric">
+<option value="rmse">RMSE</option><option value="nse">NSE</option><option value="kge">KGE</option>
+<option value="reach_r2">Reach R²</option><option value="median_node_rmse">Median reach RMSE</option>
+</select></label>
+<label class="control">Training <select id="tuning"><option value="five">Five folds · equal reaches</option><option value="loo">One reach out · equal reaches</option><option value="days">Five folds · equal days</option></select></label>
+</div>
+<div id="units" class="note"></div>
+<div class="row" style="margin-top:12px"><h3 class="tag"><i class="swatch paper"></i>Smith et al. · archived predictions</h3><label class="control"><input id="more" type="checkbox"> All six models</label></div>
+<div id="paperBars"></div>
+<h3 style="margin-top:13px" class="tag"><i class="swatch"></i>RiverNets · fitted in Delaware</h3>
+<div id="fitBars"></div>
+<div class="axis"><span></span><div id="ticks" class="ticks"></div></div>
+<p class="call" id="finding" aria-live="polite"></p>
+<p class="meta">The training selector affects only RiverNets. The paper’s models use different predictors. Both the paper and the original-reach RiverNets fit can predict without same-day readings at the target site.</p>
+<details><summary>What each run uses</summary><p class="meta">The baseline uses annual cycles, river terrain and 18 EPA watershed attributes. The locations run adds 8,052 training reach-days at 553 sampling IDs on 336 tributary reaches. Only nine of these IDs have approved daily conductance series. Same-site sensors add water temperature, pH, oxygen and discharge when available, plus flags for missing readings. The off-site runs use regional flow and temperature from 16 independent gauges. Intervals resample whole test reaches in pairs 5,000 times.</p><p class="meta">RF is random forest. RGCN is a recurrent graph convolutional network. The two default references are from Table 1. Select all six to compare the other published feature sets.</p></details>
+<details><summary>Compare seasons and extremes with Table 1</summary>
+<div class="inputs"><label class="control">Period <select id="period">
+<option value="all">All dates</option><option value="winter">Winter · Jan–Mar</option>
+<option value="spring">Spring · Apr–Jun</option><option value="summer">Summer · Jul–Sep</option>
+<option value="fall">Fall · Oct–Dec</option>
+</select></label><span class="note" id="periodCount"></span></div>
+<p class="meta">The first two columns are the paper’s headline models. The last two compare RiverNets on the original reaches and with both additions. The training selector above applies here too.</p>
+<div class="scroll" id="periodTable"></div>
+<p class="meta">RMSE and bias are in µS/cm. Percentiles are computed within the selected period. The two archived series reproduce 90 published values. The remaining 20 require the original monitoring-type labels.</p></details>
+<details><summary>Compare locally trained models on the same inputs</summary>
+<p class="meta">Pooled RMSE in µS/cm · five training folds with equal weight per reach. These controls use our Delaware inputs and are separate from the published predictions.</p>
+<div class="scroll" id="localControls"></div></details>
+<details><summary>Separate daily gauges from occasional sampling</summary>
+<p class="meta">Pooled RMSE in µS/cm with five folds. The middle column adds only the nine daily gauges. The final column includes these gauges and the remaining discrete sampling records.</p>
+<div class="scroll" id="gaugesOnly"></div></details>
+<div class="block">
+<h2>Sensor coverage by reach-day</h2>
+<div id="coverage" class="scroll"></div>
+<p class="meta">Counts refer to reach-days. The full comparison keeps rows with missing sensors. Fitting uses training-fold means and separate availability indicators.</p>
+</div>
+</section>
+<section id="distribution" hidden>
+<h2>How does accuracy vary across reaches?</h2>
+<p class="sub">Each step gives one reach the same weight, whether it has one day or several thousand. Compare distributions as in Figure 2 of Smith et al.</p>
+<div class="choice">
+<label><span class="tag"><i class="swatch paper"></i>Model A · solid</span><select id="leftModel"></select></label>
+<label><span class="tag"><i class="swatch"></i>Model B · dashed</span><select id="rightModel"></select></label>
+</div>
+<div class="inputs"><label class="control">Score <select id="byMetric"><option value="rmse">Reach RMSE</option><option value="kge">Reach KGE</option></select></label>
+<label class="control" id="zoomLabel" hidden><input type="checkbox" id="zoom"> Focus on KGE above −0.5</label></div>
+<p class="note" id="curveAxis"></p>
+<svg id="curves" viewBox="0 0 594 284" role="img" aria-label="Cumulative share of held-out reaches at or below each score"></svg>
+<p id="pairFinding" class="call" aria-live="polite"></p>
+<div id="medianTable" class="scroll"></div>
+<p class="meta">Pooled scores weight each observed day equally. The median reach score is the middle value along the 50% line. The two one-day reaches have no defined KGE. RiverNets uses five-fold tuning and equal weight per training reach. All archived curves use the published predictions.</p>
+</section>
+<section id="transfer" hidden>
+<h2>What happens when nearby observations disappear?</h2>
+<p class="sub">The Delaware tests use only the 205 original training reaches. Each target uses its eligible subset.</p>
+<div class="inputs"><label class="control">Outcome <select id="spatialTarget"></select></label></div>
+<div class="legend"><span class="tag"><i class="swatch"></i>RiverNets</span><span class="tag"><i class="swatch neutral"></i>Ridge</span><span>Reach-weighted R² · higher is better</span></div>
+<div id="spatialChart"></div>
+<p id="spatialFinding" class="call" aria-live="polite"></p>
+<p class="meta">The vertical line marks zero. Every Delaware outer split retunes on the remaining reaches with inner leave-one-reach-out validation. The single and whole-subbasin tests cover all eligible training reaches. The three-reach result pools 20 seeded draws.</p>
+<p class="meta">HUC8 identifies a subbasin. The Colorado comparison is the archived hourly experiment. Delaware measurements are daily, with no hour-of-day predictors.</p>
+<div class="block">
+<h2>Which reaches stay connected to training data?</h2>
+<p class="meta">RiverNets minus Ridge in reach-weighted R². The two columns use the same records for each group. A positive value favors RiverNets.</p>
+<div id="connectivityTable" class="scroll"></div>
+<p class="meta" id="nearest"></p>
+</div>
+<div class="block">
+<h2>What changes when one input is removed?</h2>
+<div class="inputs"><label class="control">Basin <select id="ablationBasin"><option value="delaware">Delaware · daily</option><option value="colorado">Colorado · hourly</option></select></label></div>
+<div id="ablationTable" class="scroll"></div>
+<p class="meta">The first row is the full model’s reach-weighted R². Each other cell is the change after removing that input. Bold marks the largest drop for each outcome. A dash means the input was unavailable or unused.</p>
+<p class="meta">This check fixes the predictors and four harmonics per available cycle. Every removal retunes the penalties with the same outer and inner leave-one-reach-out splits. The chart above also allows the predictor set to change.</p>
+</div>
+</section>
+<section id="outcomes" hidden>
+<h2>The four Analytics Day outcomes</h2>
+<p class="sub">Reach-weighted R² on the paper’s holdout, restricted to days with each outcome and its required companion sensors. Higher is better.</p>
+<div id="modelTable" class="scroll"></div>
+<p class="meta">SC means specific conductance, DO means dissolved oxygen and n counts held-out reaches. Highlighted scores are the highest for each target using the original reaches. The last row adds tributaries to the graph’s training data and leaves the evaluation rows fixed.</p>
+<div class="block"><h2>Which readings are required?</h2>
+<p class="meta">Conductance uses water temperature. Temperature and pH use conductance. Dissolved oxygen uses temperature and conductance. The graph and six controls share training folds and test rows for each outcome.</p></div>
+<div id="matched" class="call"></div>
+</section>
+<section id="network" hidden>
+<h2>Where did the graph help?</h2>
+<p class="sub">Compare RiverNets and Ridge with added locations and same-site sensors. Select a test reach to inspect its errors.</p>
+<div class="legend" style="margin-top:12px"><span class="tag"><i class="swatch"></i>Graph lower RMSE</span><span class="tag"><i class="swatch warm"></i>Ridge lower RMSE</span></div>
+<div id="mapLayout">
+<svg id="plot" role="img" aria-label="Nontidal Delaware reaches and held-out outlets"></svg>
+<div id="details">
+<label for="places" class="label">Test reach</label><select id="places"></select>
+<h3 id="siteTitle"></h3><p class="note" id="siteId"></p>
+<div class="items" id="siteStats"></div><div id="siteChart"></div>
+<p class="call" id="siteNote"></p>
+<p id="siteAnchor" class="meta"></p>
+</div></div>
+<div id="mapLegend" class="legend">
+<label class="tag"><input id="trainLayer" type="checkbox">205 training reaches</label>
+<label class="tag"><input id="extraLayer" type="checkbox" checked>553 added IDs</label>
+<label class="tag"><input id="gaugesLayer" type="checkbox">16 off-site gauges</label>
+</div>
+<p class="meta">The lines follow the nontidal USGS network. Circles mark the midpoints of NHD outlet flowlines. Added sampling sites appear as gray dots and independent gauges as blue squares. Some monitoring IDs share coordinates. The displayed site contributed most frequently to its reach.</p>
+</section>
+<footer><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11500705/">Smith et al. (2024)</a><a href="https://doi.org/10.5066/P9GPQDDW">USGS model archive</a><a href="https://doi.org/10.5066/P9GD8I7A">River network</a><span>Offline results · no live requests</span></footer>
+</main>
+<script id="dataset" type="application/json">__DATA__</script>
+<script>
+'use strict';
+const D=JSON.parse(document.getElementById('dataset').textContent);
+const el=id=>document.getElementById(id);
+const fmt=(n,p=1)=>n.toLocaleString('en-US',{minimumFractionDigits:p,maximumFractionDigits:p});
+const signed=(v,d)=> (v>0?'+':'') + fmt(v,d);
+const metricText={rmse:'Root mean squared error in µS/cm · lower is better',median_node_rmse:'Median of the 53 reach errors in µS/cm · lower is better',kge:'Kling–Gupta efficiency · closer to 1 is better',nse:'Nash–Sutcliffe efficiency · closer to 1 is better',reach_r2:'R² with equal total weight per reach · higher is better'};
+const shortNames={original:'Original reaches',locations:'Added locations',sensors:'Same-site sensors',both:'Locations + same-site',regional:'Off-site gauges',regional_locations:'Locations + off-site',all_sources:'All sources'};
+const headings={sc:'Conductance',ph:'pH',temperature:'Water temperature',oxygen:'Dissolved oxygen'};
+function bar(label,value,max,digits,cls=''){
+  return '<div class="barrow"><span>'+label+'</span><div class="track"><div class="fill '+cls+'" style="width:'+Math.max(0,value/max*100)+'%"></div></div><strong>'+fmt(value,digits)+'</strong></div>';
+}
+function holdout(){
+  const key=el('metric').value, tuning=el('tuning').value, profile=D[tuning], err=key.includes('rmse');
+  const ref=Object.keys(D.reference).slice(0,el('more').checked?6:2);
+  const max=err?Math.ceil(Math.max(...Object.values(profile).map(r=>r[key]))/40)*40:1;
+  const digits=err?1:3;
+  el('units').textContent=metricText[key];
+  el('paperBars').innerHTML=ref.map(k=>bar(D.reference[k],profile[k][key],max,digits,'ref')).join('');
+  el('fitBars').innerHTML=Object.keys(shortNames).map(k=>bar(shortNames[k],profile[k][key],max,digits)).join('');
+  el('ticks').innerHTML=Array.from({length:5},(_,i)=>'<span>'+Number((max*i/4).toFixed(2))+'</span>').join('');
+  const delta=profile.both[key]-profile.original[key];
+  const c=D.intervals[tuning];
+  el('finding').textContent=key==='rmse'
+    ?'With added locations and same-site readings, error changed by '+signed(delta,1)+' µS/cm. '+c.wins+' of 53 reaches improved. The paired 95% interval runs from '+signed(c.lower,1)+' to '+signed(c.upper,1)+' µS/cm.'
+    :'Adding locations and same-site readings changes '+el('metric').selectedOptions[0].text+' by '+signed(delta,digits)+(err?' µS/cm':'')+' relative to the original reaches.';
+  const period=D.periods[tuning][el('period').value];
+  el('periodCount').textContent=fmt(period.original.days,0)+' reach-days';
+  const labels={rmse:'RMSE',bias:'Bias',nse:'NSE',kge:'KGE',kge_top_10:'KGE · top 10%',kge_bottom_10:'KGE · bottom 10%',kge_bottom_90:'KGE · bottom 90%',kge_before_2019:'KGE · before 2019',kge_from_2019:'KGE · 2019 onward'};
+  el('periodTable').innerHTML=table(['Score','RF','RGCN','Original','Both'],Object.entries(labels).map(([k,label])=>
+    '<tr><td>'+label+'</td>'+Object.values(period).map(v=>'<td>'+fmt(v[k],k==='rmse'||k==='bias'?1:2)+'</td>').join('')+'</tr>'));
+}
+function table(head,rows){
+  return '<table><thead><tr>'+head.map(h=>'<th scope="col">'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+function distribution(){
+ const a=el('leftModel').value, b=el('rightModel').value, metric=el('byMetric').value;
+ const rmse=metric==='rmse', zoom=!rmse && el('zoom').checked;
+ el('zoomLabel').hidden=rmse;
+ const series=[a,b].map(k=>D.distributions[k][metric]);
+ const sorted=series.map(s=>s.filter(Number.isFinite).sort((x,y)=>x-y));
+ const values=sorted.flat(), lo=rmse?0:zoom?-.5:Math.floor(Math.min(...values)), hi=rmse?Math.ceil(Math.max(...values)/100)*100:1;
+ const x=v=>54+515*(v-lo)/(hi-lo), y=f=>242-224*f;
+ const text=(xx,yy,t,anchor='middle')=>'<text x="'+xx+'" y="'+yy+'" text-anchor="'+anchor+'">'+t+'</text>';
+ const line=(x1,y1,x2,y2,color='var(--line)',dash='')=>'<path d="M'+x1+' '+y1+' L'+x2+' '+y2+'" stroke="'+color+'" stroke-dasharray="'+dash+'"/>';
+ let svg='';
+ for(let j=0;j<=4;j++){
+   const p=j/4;
+   svg+=line(x(lo),y(p),x(hi),y(p),j===2?'var(--quiet)':'var(--line)',j===2?'3 4':'')+text(43,y(p)+4,fmt(100*p,0)+'%','end');
+ }
+ const step=rmse ? Math.ceil(hi/500)*100 : zoom ? .25 : Math.max(1,Math.ceil((hi-lo)/6));
+ for(let h=lo;h<=hi+.0001;h+=step) svg+=text(x(h),y(0)+23,Number(h.toFixed(2)));
+ if(!rmse) svg+=line(x(-.41),y(0),x(-.41),y(1),'var(--warm)','3 4');
+ sorted.forEach((v,i)=>{
+   const start=v.filter(z=>z<lo).length;
+   let d='M'+x(lo)+' '+y(start/v.length);
+   for(let j=start;j<v.length;j++) d+='H'+x(v[j])+'V'+y((j+1)/v.length);
+   svg+='<path d="'+d+'H'+x(hi)+'" fill="none" stroke="var(--'+(i?'river':'paper')+')" stroke-width="2.3" stroke-dasharray="'+(i?'6 3':'none')+'" stroke-linejoin="round"/>';
+ });
+ el('curves').innerHTML=svg;
+ el('curveAxis').textContent='Share of reaches at or below each '+(rmse?'RMSE in µS/cm · further left is better':'KGE · further right is better · vertical line at −0.41');
+ const n=series[0].filter((v,j)=>v!=null&&series[1][j]!=null).length;
+ const wins=series[0].filter((v,j)=>v!=null&&series[1][j]!=null&&(rmse?v<series[1][j]:v>series[1][j])).length;
+ el('pairFinding').textContent=a===b?'Both selections use the same predictions.':'Model A has '+(rmse?'lower RMSE':'higher KGE')+' than model B at '+wins+' of '+n+' reaches with paired scores.';
+ const summary=[a,b].map(k=>{
+   const d=D.five[k], v=D.distributions[k].kge.filter(Number.isFinite);
+   return [fmt(d.rmse),fmt(d.median_node_rmse),fmt(d.kge,3),fmt(d.median_node_kge,3),v.filter(z=>z<-.41).length+' / '+v.length];
+ });
+ el('medianTable').innerHTML=table(['Score','Model A','Model B'],
+   ['Pooled RMSE (µS/cm)','Median RMSE (µS/cm)','Pooled KGE','Median KGE','Reaches with KGE < −0.41'].map((label,i)=>
+     '<tr><td>'+label+'</td><td>'+summary[0][i]+'</td><td>'+summary[1][i]+'</td></tr>'));
+}
+function coverage(){
+  const names={days:'Total',temperature:'Temperature',ph:'pH',oxygen:'Oxygen',discharge:'Flow',complete:'All four'};
+  el('coverage').innerHTML=table(['Reading','Train','Added','Test','Test %'],
+    Object.keys(names).map(k=>'<tr><td>'+names[k]+'</td>'+['train','added','test'].map(g=>'<td>'+fmt(D.groups[g][k],0)+'</td>').join('')+'<td>'+fmt(100*D.groups.test[k]/D.groups.test.days,1)+'%</td></tr>'));
+  el('localControls').innerHTML=table(['Model','Original','Sites','Sensors','Both'],
+    Object.keys(D.models).filter(m=>m in D.controls.original).map(m=>'<tr><td>'+D.models[m]+'</td>'+['original','locations','sensors','both'].map(k=>'<td>'+fmt(D.controls[k][m].rmse)+'</td>').join('')+'</tr>'));
+  const inputs={original:'No readings',sensors:'Same-site',regional:'Off-site'};
+  el('gaugesOnly').innerHTML=table(['Weight','Inputs','Base','+9 gauges','+All'],
+    D.gaugeResults.map(r=>'<tr><td>'+r.weight+'</td><td>'+inputs[r.predictors]+'</td>'+['original','gauges','mixed'].map(k=>'<td>'+fmt(r[k])+'</td>').join('')+'</tr>'));
+}
+function spatial(){
+  const t=el('spatialTarget').value,s=D.spatial[t];
+  const parts=[['Delaware<br><small>1 reach</small>',s.single],['Delaware<br><small>3 reaches</small>',s.three],['Delaware<br><small>Whole subbasin</small>',s.huc8],['Colorado<br><small>1 station · hourly</small>',D.archive[t]]];
+  function line(v,cls){
+    const pos=100*(Math.min(v,0)+.2)/1.2;
+    return '<div class="barrow"><div class="track"><i class="zero" style="left:16.6667%"></i><div style="width:'+(Math.abs(v)*100/1.2)+'%;left:'+pos+'%" class="fill '+cls+'"></div></div><strong>'+fmt(v,3)+'</strong></div>';
+  }
+  el('spatialChart').innerHTML=parts.map(([label,d])=>'<div class="pair"><div>'+label+'</div><div>'+line(d.graph,'')+line(d.ridge,'other')+'</div></div>').join('');
+  el('spatialFinding').textContent='RiverNets minus Ridge for '+(t==='ph'?'pH':headings[t].toLowerCase())+' is '+signed(s.single.graph-s.single.ridge,3)+' with one Delaware reach held out and '+signed(s.huc8.graph-s.huc8.ridge,3)+' with a whole subbasin held out.';
+  const c=D.connectivity[t], labels={connected:'Connected in both',lost:'Lost connection',isolated:'Isolated in both',all:'All eligible'};
+  el('connectivityTable').innerHTML=table(['Connection','n','One reach','Subbasin'],
+    Object.entries(labels).map(([k,name])=>'<tr><td>'+name+'</td><td>'+c[k].single.nodes+'</td><td>'+signed(c[k].single.difference,3)+'</td><td>'+signed(c[k].huc8.difference,3)+'</td></tr>'));
+  const a=c.connected.single,b=c.connected.huc8;
+  el('nearest').textContent='For the '+a.nodes+' reaches still connected in both tests, median distance along the river graph to a training reach rose from '+fmt(a.median_km)+' to '+fmt(b.median_km)+' km. RiverNets still reduced RMSE at '+b.wins+' of them in the subbasin test.';
+}
+function outcomes(){
+ const order=['sc','ph','temperature','oxygen'], best={};
+ order.forEach(t=>best[t]=Math.max(...Object.keys(D.models).map(m=>D.poster[t][m]?.reach_r2??-Infinity)));
+ const head=['Model',...['SC','pH','Temp.','DO'].map((v,i)=>v+'<br><small>n='+D.poster[order[i]].graph.nodes+'</small>')];
+ const labels={...D.models,expanded:'Graph + sites'};
+ const rows=Object.keys(labels).filter(m=>D.poster.sc[m]).map(m=>'<tr><td>'+labels[m]+'</td>'+order.map(t=>{
+   const v=D.poster[t][m].reach_r2;
+   return '<td class="'+(v===best[t]&&m!=='expanded'?'best':'')+'">'+fmt(v,3)+'</td>';
+ }).join('')+'</tr>');
+ el('modelTable').innerHTML=table(head,rows);
+ const r=D.seasonal.temperature_days, g=D.poster.sc.graph;
+ el('matched').textContent='On the same '+fmt(g.days,0)+' conductance days, RMSE was '+fmt(g.rmse)+' µS/cm for the poster-input graph, '+fmt(r.RF)+' for the paper’s headline random forest and '+fmt(r.RGCN)+' for its headline graph network.';
+}
+function ablation(){
+ const data=D.ablation[el('ablationBasin').value], targets=['temperature','oxygen','sc','ph'];
+ const min=targets.map(t=>Math.min(...Object.keys(data[t]).filter(k=>k!=='full').map(k=>data[t][k])));
+ const rows=Object.entries(D.removals).map(([k,name])=>{
+   const cells=targets.map((t,i)=>{
+     const v=data[t][k];
+     if(v==null) return '<td>—</td>';
+     if(k==='full') return '<td>'+fmt(v,3)+'</td>';
+     return '<td class="'+(v===min[i]?'best':'')+'">'+signed(v,3)+'</td>';
+   });
+   return '<tr><td>'+name+'</td>'+cells.join('')+'</tr>';
+ });
+ el('ablationTable').innerHTML=table(['Input removed','Temp.','DO','SC','pH'],rows);
+}
+const M=D.map;
+function mapInit(){
+  const choices=M.test.slice().sort((a,b)=>b.share-a.share);
+  choices.forEach(d=>el('places').add(new Option(d.id+' · '+d.name,d.id)));
+  const dot=(p,cls,r)=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+r+'" fill="'+cls+'"/>';
+  el('plot').setAttribute('viewBox','0 0 '+M.width+' 455');
+  el('plot').innerHTML='<path d="'+M.lines+'" fill="none" stroke="var(--quiet)" stroke-width="0.95" opacity=".53"/>'+
+    '<g id="trDots">'+M.train.map(p=>dot(p,'var(--paper)',1.5)).join('')+'</g>'+
+    '<g id="extDots" opacity=".58">'+M.tributaries.map(p=>dot(p,'var(--quiet)',1.45)).join('')+'</g>'+
+    '<g id="gDots">'+M.gauges.map(p=>'<rect x="'+(p[0]-2.4)+'" y="'+(p[1]-2.4)+'" width="4.8" height="4.8" stroke="var(--background,Canvas)" stroke-width=".6" fill="var(--paper)"/>').join('')+'</g>'+
+    M.test.map((d,i)=>'<circle class="pick" data-i="'+i+'" cx="'+d.x+'" cy="'+d.y+'" r="3.9" fill="var('+(d.graph<d.ridge?'--river':'--warm')+')"><title>'+d.id+' · '+d.days+' days</title></circle>').join('')+
+    '<circle id="focusRing" fill="none" r="7" stroke="var(--ink)" stroke-width="1.5" pointer-events="none"/>';
+  el('plot').querySelectorAll('.pick').forEach(c=>c.addEventListener('click',()=>{el('places').value=M.test[c.dataset.i].id;showReach()}));
+  el('places').addEventListener('change',showReach);
+  [['trDots','trainLayer'],['extDots','extraLayer'],['gDots','gaugesLayer']].forEach(([id,toggle])=>{
+    function update(){el(id).style.display=el(toggle).checked?'':'none'}
+    update(); el(toggle).addEventListener('change',update);
+  });
+  showReach();
+}
+function showReach(){
+  const d=M.test.find(r=>r.id===el('places').value);
+  el('focusRing').setAttribute('cx',d.x);el('focusRing').setAttribute('cy',d.y);
+  el('siteTitle').textContent=d.name;
+  el('siteId').textContent='Reach '+d.id+' · Site '+d.site;
+  el('siteStats').innerHTML='<div><b>'+fmt(d.days,0)+'</b><span>Test days</span></div><div><b>'+fmt(d.share,2)+'%</b><span>Of graph squared error</span></div>';
+  const max=Math.max(d.graph,d.ridge,d.forest)*1.03;
+  el('siteChart').innerHTML=bar('RiverNets',d.graph,max,1)+bar('Paper RF',d.forest,max,1)+bar('Ridge',d.ridge,max,1)+'<p class="note">Reach RMSE in µS/cm · lower is better</p>';
+  el('siteNote').textContent='Without this reach, pooled RiverNets RMSE would be '+fmt(d.without)+' µS/cm. The full score of '+fmt(D.five.both.rmse)+' includes it.';
+  el('siteAnchor').textContent=d.anchored?'This reach is connected to training observations.':'This reach is disconnected from all training sites. Its graph offset is zero.';
+}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+  document.querySelectorAll('section').forEach(x=>x.hidden=x.id!==b.dataset.pane);
+}));
+['metric','tuning','more','period'].forEach(k=>el(k).addEventListener('change',holdout));
+['leftModel','rightModel'].forEach(id=>{
+ Object.entries(D.reference).forEach(([k,v])=>el(id).add(new Option(v,k)));
+ Object.entries(D.names).forEach(([k,v])=>el(id).add(new Option('RiverNets · '+v,k)));
+});
+el('rightModel').value='both';
+['leftModel','rightModel','byMetric','zoom'].forEach(k=>el(k).addEventListener('change',distribution));
+Object.entries(headings).forEach(([t,name])=>el('spatialTarget').add(new Option(name,t)));
+el('spatialTarget').addEventListener('change',spatial);
+el('ablationBasin').addEventListener('change',ablation);
+holdout();distribution();coverage();spatial();ablation();outcomes();mapInit();
+</script></body></html>

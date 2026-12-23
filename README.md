@@ -19,6 +19,14 @@ docs/              slides (beamer PDF)
 share/             bundles prepared for sharing with the lab
 ```
 
+## Delaware River Basin
+
+The [Delaware experiment](delaware/README.md) transfers the Analytics Day model
+to the spatial holdout from [Smith et al. (2024)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11500705/).
+It separates the effects of additional monitoring locations and same-day sensor
+variables. The [comparison](results/delaware/REPORT.md) includes the archived
+model scores, all four poster targets, and the spatial stress tests.
+
 ## Hourly water-quality reconstruction
 
 The hourly benchmark compares 19 graph models and controls on five targets using grouped leave-one-node-out validation. The [server guide](docs/hourly_smoothness_server.md) covers installation, preflight, tmux, resource limits, checkpoints and reporting. The [validation report](docs/hourly_smoothness_validation.md) gives the observed three-day smoke results and per-station comparisons.

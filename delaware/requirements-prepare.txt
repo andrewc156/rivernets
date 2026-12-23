@@ -1,0 +1,6 @@
+-r requirements.txt
+geopandas==1.1.4
+pyogrio==0.13.0
+pyproj==3.8.0
+shapely==2.1.2
+networkx==3.6.1

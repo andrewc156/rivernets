@@ -1,0 +1,9 @@
+# Offline models and reporting. Tested on CPython 3.14.6.
+numpy==2.5.3
+pandas==3.0.6
+scipy==1.18.1
+scikit-learn==1.9.1
+threadpoolctl==3.7.0
+requests==2.34.2
+pytest==9.2.0
+matplotlib==3.11.2

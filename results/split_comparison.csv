@@ -1,3 +1,271 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:7bb95b91f16c1bd3e771383f584aea33d65ecda8756f066297da2bfceb1ce53a
-size 16243
+split,target,model,stations,R2
+loo,DO concentration,Dummy,17,-0.02862955432259784
+loo,DO concentration,Elastic Net,17,0.704790693397739
+loo,DO concentration,Gradient Boosting,17,0.7327462305353057
+loo,DO concentration,Graph-Laplacian,17,0.699586590504953
+loo,DO concentration,Graph-Laplacian + GB,17,0.6902376840223828
+loo,DO concentration,OLS,17,0.6951195436762343
+loo,DO concentration,Random Forest,17,0.6844852609451563
+loo,DO concentration,Ridge,17,0.7008301762406923
+loo,DO concentration,Spline GAM,17,0.7075872504606695
+loo,Specific conductance,Dummy,24,-0.06230694130159198
+loo,Specific conductance,Elastic Net,24,-0.10891438444197732
+loo,Specific conductance,Gradient Boosting,24,-0.0939309886028068
+loo,Specific conductance,Graph-Laplacian,24,0.38470359741049975
+loo,Specific conductance,Graph-Laplacian + GB,24,0.3694228345869053
+loo,Specific conductance,OLS,24,-0.09869966396246133
+loo,Specific conductance,Random Forest,24,-0.17401330143141958
+loo,Specific conductance,Ridge,24,-0.10958053278392166
+loo,Specific conductance,Spline GAM,24,0.021821297855318833
+loo,Turbidity,Dummy,17,-0.027073616369262865
+loo,Turbidity,Elastic Net,17,0.136210613494807
+loo,Turbidity,Gradient Boosting,17,0.3910545246207423
+loo,Turbidity,Graph-Laplacian,17,0.10432509795922507
+loo,Turbidity,Graph-Laplacian + GB,17,0.34868708389859604
+loo,Turbidity,OLS,17,0.13603765456214312
+loo,Turbidity,Random Forest,17,0.09964152330081022
+loo,Turbidity,Ridge,17,0.13621431960271357
+loo,Turbidity,Spline GAM,17,0.09102009609194017
+loo,Water temperature,Dummy,24,-0.032729517267128916
+loo,Water temperature,Elastic Net,24,0.863471978089102
+loo,Water temperature,Gradient Boosting,24,0.8326174635047117
+loo,Water temperature,Graph-Laplacian,24,0.8634086191096573
+loo,Water temperature,Graph-Laplacian + GB,24,0.8454120094907507
+loo,Water temperature,OLS,24,0.8634208447728325
+loo,Water temperature,Random Forest,24,0.7579259931796735
+loo,Water temperature,Ridge,24,0.8639719707337132
+loo,Water temperature,Spline GAM,24,0.8382221218318573
+loo,pH,Dummy,19,-0.030097917791909845
+loo,pH,Elastic Net,19,0.022638519787092082
+loo,pH,Gradient Boosting,19,-0.17128421248646464
+loo,pH,Graph-Laplacian,19,0.11729900464458409
+loo,pH,Graph-Laplacian + GB,19,0.16865659185194604
+loo,pH,OLS,19,-0.013820719314762808
+loo,pH,Random Forest,19,-0.26854253485567803
+loo,pH,Ridge,19,0.0028642458881864563
+loo,pH,Spline GAM,19,0.011740209937564416
+station_repeated,DO concentration,Dummy,16,-0.027114721419966292
+station_repeated,DO concentration,Elastic Net,16,0.7017933550700169
+station_repeated,DO concentration,Gradient Boosting,16,0.7455426887879876
+station_repeated,DO concentration,Graph-Laplacian,16,0.7023540615888008
+station_repeated,DO concentration,Graph-Laplacian + GB,16,0.6932790417934833
+station_repeated,DO concentration,OLS,16,0.6825764703926074
+station_repeated,DO concentration,Random Forest,16,0.731673270113842
+station_repeated,DO concentration,Ridge,16,0.688474047424302
+station_repeated,DO concentration,Spline GAM,16,0.7013436181202777
+station_repeated,Specific conductance,Dummy,24,-0.07512938158080473
+station_repeated,Specific conductance,Elastic Net,24,-0.16367793158944566
+station_repeated,Specific conductance,Gradient Boosting,24,-0.1614951502570401
+station_repeated,Specific conductance,Graph-Laplacian,24,0.25800979875112073
+station_repeated,Specific conductance,Graph-Laplacian + GB,24,0.23907996068044668
+station_repeated,Specific conductance,OLS,24,-0.11277227367868092
+station_repeated,Specific conductance,Random Forest,24,-0.4989928771271359
+station_repeated,Specific conductance,Ridge,24,-0.16707893429963416
+station_repeated,Specific conductance,Spline GAM,24,-0.0598192506662496
+station_repeated,Turbidity,Dummy,16,-0.03049834394044093
+station_repeated,Turbidity,Elastic Net,16,0.1407657747972315
+station_repeated,Turbidity,Gradient Boosting,16,0.36447168027840315
+station_repeated,Turbidity,Graph-Laplacian,16,0.1811217988983712
+station_repeated,Turbidity,Graph-Laplacian + GB,16,0.4205426252563492
+station_repeated,Turbidity,OLS,16,0.14368215334565126
+station_repeated,Turbidity,Random Forest,16,0.1213538500847221
+station_repeated,Turbidity,Ridge,16,0.1401512886234536
+station_repeated,Turbidity,Spline GAM,16,0.07968262703956641
+station_repeated,Water temperature,Dummy,24,-0.030097646842412118
+station_repeated,Water temperature,Elastic Net,24,0.8591298743365121
+station_repeated,Water temperature,Gradient Boosting,24,0.8263860423387447
+station_repeated,Water temperature,Graph-Laplacian,24,0.8594589556937773
+station_repeated,Water temperature,Graph-Laplacian + GB,24,0.8341662133625052
+station_repeated,Water temperature,OLS,24,0.858508227000417
+station_repeated,Water temperature,Random Forest,24,0.7445988085661981
+station_repeated,Water temperature,Ridge,24,0.8605456731743641
+station_repeated,Water temperature,Spline GAM,24,0.8050879268187079
+station_repeated,pH,Dummy,18,-0.03920892767412676
+station_repeated,pH,Elastic Net,18,0.01018891327344118
+station_repeated,pH,Gradient Boosting,18,-0.10246295375510828
+station_repeated,pH,Graph-Laplacian,18,0.046546020507966746
+station_repeated,pH,Graph-Laplacian + GB,18,0.054296762321905834
+station_repeated,pH,OLS,18,-0.008939691432821473
+station_repeated,pH,Random Forest,18,-0.2992686949731782
+station_repeated,pH,Ridge,18,0.0014269520394655233
+station_repeated,pH,Spline GAM,18,-512.531866543802
+station_single,DO concentration,Dummy,3,-0.24033807046861955
+station_single,DO concentration,Elastic Net,3,0.8562979200748884
+station_single,DO concentration,Gradient Boosting,3,0.8778898280508249
+station_single,DO concentration,Graph-Laplacian,3,0.8669005402555252
+station_single,DO concentration,Graph-Laplacian + GB,3,0.8100730918901923
+station_single,DO concentration,OLS,3,0.8667444797221574
+station_single,DO concentration,Random Forest,3,0.8602858111442682
+station_single,DO concentration,Ridge,3,0.8662575468180067
+station_single,DO concentration,Spline GAM,3,0.8221642458740656
+station_single,Specific conductance,Dummy,5,-0.20363263857822056
+station_single,Specific conductance,Elastic Net,5,-0.26250552443811626
+station_single,Specific conductance,Gradient Boosting,5,-0.6473823430898922
+station_single,Specific conductance,Graph-Laplacian,5,-1.4416180936302223
+station_single,Specific conductance,Graph-Laplacian + GB,5,-1.545779633791117
+station_single,Specific conductance,OLS,5,-0.16551314703499087
+station_single,Specific conductance,Random Forest,5,-0.9892361698199437
+station_single,Specific conductance,Ridge,5,-0.259529743648091
+station_single,Specific conductance,Spline GAM,5,-0.3442043800946084
+station_single,Turbidity,Dummy,3,-0.05877115768009755
+station_single,Turbidity,Elastic Net,3,0.1136284444518657
+station_single,Turbidity,Gradient Boosting,3,0.0198181622559489
+station_single,Turbidity,Graph-Laplacian,3,0.1851592122108915
+station_single,Turbidity,Graph-Laplacian + GB,3,0.10142396796312991
+station_single,Turbidity,OLS,3,0.11356729096694096
+station_single,Turbidity,Random Forest,3,-0.02316767965339106
+station_single,Turbidity,Ridge,3,0.11374035150307404
+station_single,Turbidity,Spline GAM,3,-0.04219759186363481
+station_single,Water temperature,Dummy,5,-0.0050232419746454315
+station_single,Water temperature,Elastic Net,5,0.9056508044951257
+station_single,Water temperature,Gradient Boosting,5,0.7072177664463024
+station_single,Water temperature,Graph-Laplacian,5,0.9069693526468257
+station_single,Water temperature,Graph-Laplacian + GB,5,0.8634625708819732
+station_single,Water temperature,OLS,5,0.903648860678701
+station_single,Water temperature,Random Forest,5,0.592650582329981
+station_single,Water temperature,Ridge,5,0.9069184256609358
+station_single,Water temperature,Spline GAM,5,0.8796846532577866
+station_single,pH,Dummy,4,-0.10166756349008832
+station_single,pH,Elastic Net,4,-0.048212659189459384
+station_single,pH,Gradient Boosting,4,-0.06748862310473958
+station_single,pH,Graph-Laplacian,4,0.07870532174605016
+station_single,pH,Graph-Laplacian + GB,4,0.13943344647981426
+station_single,pH,OLS,4,-0.06405866000699145
+station_single,pH,Random Forest,4,-0.1165240539836121
+station_single,pH,Ridge,4,-0.04115005244931513
+station_single,pH,Spline GAM,4,-0.03238629265929238
+time_within,DO concentration,Dummy,17,-0.32364437869936435
+time_within,DO concentration,Elastic Net,17,0.7137355967632317
+time_within,DO concentration,Gradient Boosting,17,0.8273560478006536
+time_within,DO concentration,Graph-Laplacian,17,0.7278559164371994
+time_within,DO concentration,Graph-Laplacian + GB,17,0.7108973169703311
+time_within,DO concentration,OLS,17,0.6888359990894727
+time_within,DO concentration,Random Forest,17,0.7270273033693431
+time_within,DO concentration,Ridge,17,0.6934121863760512
+time_within,DO concentration,Spline GAM,17,0.705279217047801
+time_within,Specific conductance,Dummy,24,-0.006802541046204924
+time_within,Specific conductance,Elastic Net,24,-0.2803198217344638
+time_within,Specific conductance,Gradient Boosting,24,-0.09564637382557195
+time_within,Specific conductance,Graph-Laplacian,24,0.7334568971695686
+time_within,Specific conductance,Graph-Laplacian + GB,24,0.6670172652824644
+time_within,Specific conductance,OLS,24,-0.39188758225665277
+time_within,Specific conductance,Random Forest,24,-0.14676774058373265
+time_within,Specific conductance,Ridge,24,-0.2337334008111842
+time_within,Specific conductance,Spline GAM,24,-0.07918345010490713
+time_within,Turbidity,Dummy,17,-0.1185438443080189
+time_within,Turbidity,Elastic Net,17,0.045795902609082506
+time_within,Turbidity,Gradient Boosting,17,0.2391123175799431
+time_within,Turbidity,Graph-Laplacian,17,0.04754904841278995
+time_within,Turbidity,Graph-Laplacian + GB,17,0.2784551000808252
+time_within,Turbidity,OLS,17,0.05087891054221083
+time_within,Turbidity,Random Forest,17,0.30301369771462816
+time_within,Turbidity,Ridge,17,0.045087962504000934
+time_within,Turbidity,Spline GAM,17,0.10693341714223226
+time_within,Water temperature,Dummy,24,-0.2929545582309152
+time_within,Water temperature,Elastic Net,24,0.7290016218839479
+time_within,Water temperature,Gradient Boosting,24,0.8890123180331071
+time_within,Water temperature,Graph-Laplacian,24,0.7283485492283677
+time_within,Water temperature,Graph-Laplacian + GB,24,0.7349646803027574
+time_within,Water temperature,OLS,24,0.7283775726328203
+time_within,Water temperature,Random Forest,24,0.7875698259385944
+time_within,Water temperature,Ridge,24,0.7292886184211699
+time_within,Water temperature,Spline GAM,24,0.7344880281642118
+time_within,pH,Dummy,19,-0.08083519009057039
+time_within,pH,Elastic Net,19,0.006048116060467956
+time_within,pH,Gradient Boosting,19,-0.07776331388658475
+time_within,pH,Graph-Laplacian,19,-0.19312012342144547
+time_within,pH,Graph-Laplacian + GB,19,-0.1907201443495199
+time_within,pH,OLS,19,-0.1700241314016755
+time_within,pH,Random Forest,19,-0.26823020491132255
+time_within,pH,Ridge,19,-0.08433500777376368
+time_within,pH,Spline GAM,19,-0.059857045714915236
+random_rows,DO concentration,Dummy,17,-0.0003135136765182178
+random_rows,DO concentration,Elastic Net,17,0.7454489036662008
+random_rows,DO concentration,Gradient Boosting,17,0.9575382889836779
+random_rows,DO concentration,Graph-Laplacian,17,0.7964334428669829
+random_rows,DO concentration,Graph-Laplacian + GB,17,0.8826232966297631
+random_rows,DO concentration,OLS,17,0.7797347354104027
+random_rows,DO concentration,Random Forest,17,0.987238521158537
+random_rows,DO concentration,Ridge,17,0.7796653219703693
+random_rows,DO concentration,Spline GAM,17,0.7747271178999475
+random_rows,Specific conductance,Dummy,24,-1.1354523277162798e-06
+random_rows,Specific conductance,Elastic Net,24,0.0707848504544013
+random_rows,Specific conductance,Gradient Boosting,24,0.39797709676836357
+random_rows,Specific conductance,Graph-Laplacian,24,0.7739133998851403
+random_rows,Specific conductance,Graph-Laplacian + GB,24,0.7814101855053117
+random_rows,Specific conductance,OLS,24,0.07415738257115378
+random_rows,Specific conductance,Random Forest,24,0.3800642908418014
+random_rows,Specific conductance,Ridge,24,0.0716554233703196
+random_rows,Specific conductance,Spline GAM,24,0.26551147121346963
+random_rows,Turbidity,Dummy,17,-0.004720475993691631
+random_rows,Turbidity,Elastic Net,17,0.08868416482166408
+random_rows,Turbidity,Gradient Boosting,17,0.6440380815697404
+random_rows,Turbidity,Graph-Laplacian,17,0.1078979945880969
+random_rows,Turbidity,Graph-Laplacian + GB,17,0.4419692921644892
+random_rows,Turbidity,OLS,17,0.08860891436614038
+random_rows,Turbidity,Random Forest,17,0.44116006433077015
+random_rows,Turbidity,Ridge,17,0.08878405221568086
+random_rows,Turbidity,Spline GAM,17,0.23585619761410126
+random_rows,Water temperature,Dummy,24,-0.00010091554047830797
+random_rows,Water temperature,Elastic Net,24,0.8783394941424802
+random_rows,Water temperature,Gradient Boosting,24,0.9794496317055432
+random_rows,Water temperature,Graph-Laplacian,24,0.8789480450015869
+random_rows,Water temperature,Graph-Laplacian + GB,24,0.9296410569413387
+random_rows,Water temperature,OLS,24,0.8783754276909882
+random_rows,Water temperature,Random Forest,24,0.9954488965636721
+random_rows,Water temperature,Ridge,24,0.8781556776935534
+random_rows,Water temperature,Spline GAM,24,0.8882173510232865
+random_rows,pH,Dummy,19,-3.1007013092665403e-06
+random_rows,pH,Elastic Net,19,0.09137976040436924
+random_rows,pH,Gradient Boosting,19,0.8561373265107752
+random_rows,pH,Graph-Laplacian,19,0.3472905128850452
+random_rows,pH,Graph-Laplacian + GB,19,0.6187399746511025
+random_rows,pH,OLS,19,0.10594301804634931
+random_rows,pH,Random Forest,19,0.7465900400183261
+random_rows,pH,Ridge,19,0.09552341842234713
+random_rows,pH,Spline GAM,19,0.3968050321873271
+subbasin,DO concentration,Dummy,17,-0.026209397036687454
+subbasin,DO concentration,Elastic Net,17,0.6431950509401341
+subbasin,DO concentration,Gradient Boosting,17,0.7093337812815013
+subbasin,DO concentration,Graph-Laplacian,17,0.6231774339791418
+subbasin,DO concentration,Graph-Laplacian + GB,17,0.617389488426052
+subbasin,DO concentration,OLS,17,0.6152369960989441
+subbasin,DO concentration,Random Forest,17,0.6753023003979952
+subbasin,DO concentration,Ridge,17,0.6240172901010108
+subbasin,DO concentration,Spline GAM,17,0.6536953145515029
+subbasin,Specific conductance,Dummy,24,-0.13458414080604508
+subbasin,Specific conductance,Elastic Net,24,-1.1591524872949766
+subbasin,Specific conductance,Gradient Boosting,24,-0.14358729137483484
+subbasin,Specific conductance,Graph-Laplacian,24,-0.24114869275921613
+subbasin,Specific conductance,Graph-Laplacian + GB,24,-0.2439974234923481
+subbasin,Specific conductance,OLS,24,-1.4401329818827842
+subbasin,Specific conductance,Random Forest,24,-0.2687687644197758
+subbasin,Specific conductance,Ridge,24,-1.1792901625150258
+subbasin,Specific conductance,Spline GAM,24,-0.2925932210723037
+subbasin,Turbidity,Dummy,17,-0.10390094734713884
+subbasin,Turbidity,Elastic Net,17,-0.02223526584798763
+subbasin,Turbidity,Gradient Boosting,17,0.027949205612807337
+subbasin,Turbidity,Graph-Laplacian,17,0.014871246089945722
+subbasin,Turbidity,Graph-Laplacian + GB,17,0.17086029623764454
+subbasin,Turbidity,OLS,17,0.003262505015768302
+subbasin,Turbidity,Random Forest,17,0.12183503882948499
+subbasin,Turbidity,Ridge,17,-0.0032647803920500262
+subbasin,Turbidity,Spline GAM,17,-0.028021515834634858
+subbasin,Water temperature,Dummy,24,-0.029751372710064894
+subbasin,Water temperature,Elastic Net,24,0.850069680862993
+subbasin,Water temperature,Gradient Boosting,24,0.7630441594924979
+subbasin,Water temperature,Graph-Laplacian,24,0.8512552203236499
+subbasin,Water temperature,Graph-Laplacian + GB,24,0.8373811735125177
+subbasin,Water temperature,OLS,24,0.8517563009835536
+subbasin,Water temperature,Random Forest,24,0.6985506947881363
+subbasin,Water temperature,Ridge,24,0.8514602621889007
+subbasin,Water temperature,Spline GAM,24,0.7600625986039871
+subbasin,pH,Dummy,19,-0.048201981195466814
+subbasin,pH,Elastic Net,19,-0.019812385937688415
+subbasin,pH,Gradient Boosting,19,-0.3917629651982417
+subbasin,pH,Graph-Laplacian,19,-0.11908661648266072
+subbasin,pH,Graph-Laplacian + GB,19,-0.16951995967682332
+subbasin,pH,OLS,19,-0.024473214779570984
+subbasin,pH,Random Forest,19,-0.48694224605074354
+subbasin,pH,Ridge,19,-0.011286574354381518
+subbasin,pH,Spline GAM,19,-0.1430517415688215

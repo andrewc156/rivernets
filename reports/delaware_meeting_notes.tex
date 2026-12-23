@@ -1,0 +1,135 @@
+% From reports/ run: latexmk -pdf delaware_meeting_notes.tex
+\documentclass[12pt]{article}
+\usepackage[letterpaper,margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{parskip}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Delaware River Basin Meeting Notes},pdfauthor={RiverNets}}
+
+\begin{document}
+
+\begin{center}
+{\LARGE\bfseries The Graph-Laplacian Water-Quality Model\\[2pt] on the Delaware River Network\par}
+\vspace{6pt}
+{\large Meeting Notes, December 2026\par}
+\vspace{14pt}
+\hrule
+\end{center}
+
+\section{Do the Colorado Results Hold?}
+
+As on the Colorado, the graph model does best for \textbf{specific conductance} and
+\textbf{pH}. Gradient boosting does best for dissolved oxygen (DO). For water
+temperature all seven models are within $0.007$ of one another.
+
+We repeated the Analytics Day runs on daily data (1984--2021) from the 205
+training and 53 test reaches of
+\href{https://pmc.ncbi.nlm.nih.gov/articles/PMC11500705/}{Smith et al.\ (2024)}.
+We used temperature to predict conductance, conductance for temperature and
+pH, and both for DO.
+
+\begin{table}[H]
+\centering
+\caption{Held-out $R^2$ on days with the required readings, each reach counting equally.}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+ & Water temp. & DO & Spec.\ cond. & pH \\
+\midrule
+Test reaches & 49 & 48 & 49 & 50 \\
+Reach-days & 15{,}990 & 5{,}963 & 15{,}990 & 9{,}217 \\
+\midrule
+Graph-Laplacian   & $0.844$ & $0.543$ & $\mathbf{0.586}$ & $\mathbf{0.483}$ \\
+OLS               & $0.846$ & $0.496$ & $0.220$ & $0.191$ \\
+Ridge             & $0.846$ & $0.498$ & $0.215$ & $0.193$ \\
+Elastic Net       & $0.846$ & $0.497$ & $0.215$ & $0.192$ \\
+Spline GAM        & $0.847$ & $0.472$ & $0.228$ & $0.361$ \\
+Random Forest     & $0.843$ & $0.481$ & $0.012$ & $0.394$ \\
+Gradient Boosting & $\mathbf{0.850}$ & $\mathbf{0.580}$ & $0.260$ & $0.431$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{How Local Is the Gain?}
+
+We repeated the poster's leave-one-reach-out (LOO) and subbasin tests on the
+training reaches alone, choosing the predictors and penalties inside each fold.
+
+\begin{itemize}
+  \item \textbf{Specific conductance.} With one reach out, $R^2$ is $0.385$ for the
+        graph model and $0.201$ for Ridge, against $0.385$ and $-0.110$ on the
+        Colorado. With a whole Delaware subbasin out the two are nearly even
+        ($0.195$ vs $0.180$).
+  \item \textbf{pH.} The graph model's lead over Ridge ($0.474$ vs $0.242$) disappears
+        with a whole subbasin out ($0.117$ vs $0.129$).
+  \item \textbf{Ablation.} Removing the graph term costs $0.187$ in LOO $R^2$ for
+        specific conductance and $0.233$ for pH. The annual cycle matters most for
+        water temperature, and water temperature for DO.
+\end{itemize}
+
+\newpage
+\section{Comparison with Smith et al.\ (2024)}
+
+Smith et al.\ predict conductance at unmonitored reaches. Dropping water
+temperature as a predictor puts back four reaches and 2{,}618 reach-days.
+We can then compare on all 18{,}608 observations at their 53 test reaches.
+
+We scored the \href{https://doi.org/10.5066/P9GPQDDW}{published predictions} for
+the two models in the paper's Table~1. We fitted our models with the annual cycle,
+terrain and watershed attributes. The paper also uses weather and road salt estimates.
+
+\begin{table}[H]
+\centering
+\caption{Specific conductance with no readings at the test site. Lower RMSE
+($\mu$S/cm) and higher KGE and NSE are better.}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule
+Model & RMSE & KGE & NSE \\
+\midrule
+Random Forest (Smith et al.) & $116.5$ & $0.673$ & $0.770$ \\
+Recurrent graph convolutional network (Smith et al.) & $134.1$ & $0.641$ & $0.696$ \\
+\midrule
+Random Forest (ours) & $129.1$ & $0.698$ & $0.718$ \\
+Gradient Boosting (ours) & $128.0$ & $0.642$ & $0.723$ \\
+Graph-Laplacian (ours) & $151.1$ & $0.617$ & $0.614$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\section{Do More Stations and Sensors Help?}
+
+\textbf{More stations.} The 553 added station IDs gave us 8{,}052 reach-days
+on 336 tributary reaches, with a median of four days per reach. The added
+reaches account for $62\%$ of the training reaches and $6\%$ of the observations.
+
+\textbf{Other sensors.} We also used water temperature, pH, DO and discharge at
+the site on the same day, when available. Only 978 test observations have all four.
+
+\begin{table}[H]
+\centering
+\caption{Graph model RMSE ($\mu$S/cm) on all 18{,}608 reach-days. Both runs use
+five inner folds. Only the weights in fitting and tuning change between rows.}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule
+Equal weight per & Original & More stations & Other sensors & Both \\
+\midrule
+Reach     & $151.1$ & $145.7$ & $152.4$ & $152.2$ \\
+Reach-day & $126.2$ & $122.5$ & $127.2$ & $121.1$ \\
+\bottomrule
+\end{tabular*}
+\end{table}
+
+\textbf{No consistent gain.} With both additions RMSE rises by $1.1$ in the first
+row and falls by $5.1$ in the second. Both 95\% intervals from resampling reaches
+include zero.
+
+\textbf{One reach changes the answer.} With both additions, Valley Creek accounts
+for $6.9\%$ of the test days and $61\%$ of the squared error in the first row.
+Leaving it out of scoring reverses both changes ($104.0\to98.4$ in the first
+row and $88.1\to91.0$ in the second).
+
+\end{document}
