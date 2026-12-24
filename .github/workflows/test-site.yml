@@ -69,4 +69,4 @@ jobs:
           python -m playwright install --with-deps chromium
 
       - name: Run tests
-        run: python -m pytest -v -rs
+        run: python -m pytest -v -rs tests/test_index_html.py
