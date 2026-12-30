@@ -1,319 +1,297 @@
-# making_the_graph
+<div align="center">
 
-Notebooks and scripts live at the top level and are run from this folder
-(all paths inside them are relative to here).
+<a href="https://andrewc156.github.io/rivernets/">
+  <img src="reports/figures/poster_5_zoom.png" width="640" alt="The Gunnison joins the Colorado at Grand Junction. Blue dots mark water-quality stations, and dashed lines show how the graph connects them along the river.">
+</a>
 
+# [RiverNets](https://andrewchincea.com/research/water-quality/)
+
+Predicting water quality at unmonitored river sites with graph-Laplacian regression
+
+[Interactive river map](https://andrewc156.github.io/rivernets/) · [Accessible poster](https://andrewchincea.com/research/water-quality/poster/) · [Poster PDF](Analytics_day/poster.pdf) · [Delaware comparison](https://andrewc156.github.io/rivernets/results/delaware/comparison.html)
+
+<p align="center">
+  <a href="https://github.com/andrewc156/rivernets/actions/workflows/test-site.yml"><img src="https://github.com/andrewc156/rivernets/actions/workflows/test-site.yml/badge.svg?branch=main" alt="Map site tests on main"></a>
+  <img src="https://img.shields.io/badge/Python-3776AB.svg?style=flat-square&amp;logo=Python&amp;logoColor=white" alt="Python">
+  <img src="https://img.shields.io/badge/Jupyter-F37626.svg?style=flat-square&amp;logo=Jupyter&amp;logoColor=white" alt="Jupyter">
+  <img src="https://img.shields.io/badge/scikit--learn-F7931E.svg?style=flat-square&amp;logo=scikitlearn&amp;logoColor=white" alt="scikit-learn">
+</p>
+
+</div>
+
+## Overview
+
+Suppose a station on the Colorado River records water temperature every hour but has never measured specific conductance, an indicator of dissolved salts. **Can we use stations upstream and downstream to reconstruct that missing record?**
+
+We tested five water-quality measurements in the Colorado River Basin. RiverNets outperformed all six comparison models for **specific conductance and pH** when we withheld one site at a time. That advantage disappeared when we withheld an entire subbasin. For water temperature, the time of year mattered far more than the network.
+
+Andrew Chincea and Yunus Kaya presented [RiverNets](https://andrewchincea.com/research/water-quality/) at Kennesaw State University's Fall 2026 Analytics Day. Dr. Mehmet Aktas advises the project in KSU's TDA Lab.
+
+[How the model works](#how-the-model-works) · [Results](#results) · [Getting started](#getting-started) · [Testing](#testing) · [Project structure](#project-structure) · [More experiments](#more-experiments)
+
+## How the model works
+
+At Grand Junction, the Gunnison River flows into the Colorado. Two stations upstream of that junction can look close on a map yet sit on different branches. The dashed lines in the map above show which sites connect along the channels.
+
+We traced the channels using flow directions from [MERIT Hydro](https://developers.google.com/earth-engine/datasets/catalog/MERIT_Hydro_v1_0_1). We kept a node at each monitoring site, flow gauge, junction, source, and outlet. Each stretch of river between two nodes, called a *reach*, became one edge. This reduced [67,401 river cells to 67 nodes](reports/figures/poster_4_graph.png) and 66 reaches. The 28 U.S. Geological Survey (USGS) stations occupy 26 of those nodes.
+
+RiverNets combines a **shared regression** with a **local adjustment**. The regression uses the season, time of day, river characteristics, and any local measurements the experiment allows. The adjustment accounts for persistent differences between sites. The graph Laplacian penalizes large differences between the adjustments at connected nodes.
+
+For example, if the regression consistently underestimates conductance at two stations on the same channel, the model can raise its estimate at a site between them.
+
+<details>
+<summary>Regression equation and Kron reduction</summary>
+
+For node $i$ and hour $t$, the predictors $z_{it}$ share coefficients $\beta$ across sites. The original model estimates one constant adjustment $g_i$ per node.
+
+```math
+\hat y_{it} = \beta_0 + z_{it}^{\top}\beta + g_i
 ```
-data/
-  colorado/        MERIT rasters (.tif), WQ measurements, station tables
-  chattahoochee/   MERIT rasters, basin/HUC8 geojson, hourly WQ + station metadata
-  usgs/            USGS download plans/audits, combined hourly CSVs,
-                   and per-station folders (raw, hourly, cleaned, final_wq_*)
-  benchmark_data/  model-ready inputs for the benchmark (static/fourier dfs, laplacians)
-graphs/
-  colorado/        NetworkX graphs (.pkl / .graphml): full, largest component, compressed variants
-  chattahoochee/   Chattahoochee graphs (full, compressed 10px/100px, structural)
-results/           model result CSVs (LOO, Laplacian vs linear, ...) + benchmark_results/
-figures/           plots (.png) and the interactive map HTML
-docs/              slides (beamer PDF)
-share/             bundles prepared for sharing with the lab
+
+We sum the mean squared errors of the training nodes so each node counts equally. We add a ridge penalty on the slopes and a graph penalty on the adjustments. The parameter $\lambda$ controls how strongly the model favors similar adjustments across a reach.
+
+```math
+\lambda\, g^{\top} L g = \lambda \sum_{\{i,j\}\in E} w_{ij}(g_i-g_j)^2
 ```
 
-## Delaware River Basin
+The Laplacian $L$ treats each reach as an undirected link with weight $w_{ij}$. At a node with no target readings, the fitted adjustment is a weighted average of its neighbors' adjustments.
 
-The [Delaware experiment](delaware/README.md) transfers the Analytics Day model
-to the spatial holdout from [Smith et al. (2024)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11500705/).
-It separates the effects of additional monitoring locations and same-day sensor
-variables. The [comparison](results/delaware/REPORT.md) includes the archived
-model scores, all four poster targets, and the spatial stress tests.
+Kron reduction eliminates the nodes without monitors while preserving their effect on the remaining 26 nodes. In the [comparison with the full Laplacian](reports/kron_vs_full_laplacian_report.pdf), the largest change in R² was below $10^{-10}$.
 
-## Hourly water-quality reconstruction
+</details>
 
-The hourly benchmark compares 19 graph models and controls on five targets using grouped leave-one-node-out validation. The [server guide](docs/hourly_smoothness_server.md) covers installation, preflight, tmux, resource limits, checkpoints and reporting. The [validation report](docs/hourly_smoothness_validation.md) gives the observed three-day smoke results and per-station comparisons.
+## Results
 
-## Map site (`index.html`)
+### Predicting at an unseen Colorado site
 
-Built by `Interactive_River_Network_Map_Toggle.ipynb` (Colorado & Chattahoochee,
-compressed ⇄ uncompressed). After rebuilding it, run the tests:
+We set aside one node's entire record for the measurement we want to predict. We tune the model by holding out other nodes within the training set. Only then do we predict the hidden readings. We repeat this **nested leave-one-node-out validation** for every eligible node.
 
-```
-python -m pytest                   # all 28 tests (~25 s)
-python -m pytest -m "not browser"  # static checks only (~2 s)
-```
+The [poster figure](reports/figures/poster_1_models.png) compares RiverNets with six models that omit the graph. The [full benchmark](results/split_comparison.csv) also includes turbidity. Other sensors at the test site can supply the local readings listed below.
 
-Needs `pytest` and `networkx`; the browser tests also need Playwright
-(`pip install playwright && playwright install chromium`) and an internet connection,
-and are skipped without them. The Anaconda Python on this machine already has everything.
+| Measurement | Local readings | Nodes | RiverNets R² | Best model without the graph (R²) |
+| --- | --- | ---: | ---: | --- |
+| Specific conductance | Water temperature | 24 | **0.385** | Spline GAM (0.022) |
+| pH | Specific conductance | 19 | **0.117** | Elastic Net (0.023) |
+| Water temperature | Specific conductance | 24 | 0.863 | Ridge (0.864) |
+| Dissolved oxygen | Temperature and conductance | 17 | 0.700 | Gradient boosting (0.733) |
+| Turbidity | None | 17 | 0.104 | Gradient boosting (0.391) |
 
-## Whole-basin and upper-basin retraining
+We give each node equal weight in the pooled R². A score of 1 means perfect predictions. Zero means the same squared error as predicting the weighted mean of the observations. Negative scores are worse than that baseline.
 
-Run the full comparison on the lab server using its existing benchmark Python
-environment. From `making_the_graph`:
+**Why hold out a whole site?** When we hid random hours, the model could still learn each site's usual conductance from its other readings. That gave an R² of 0.774. The score fell to 0.385 when we withheld all conductance readings at one site and to **−0.241** when we withheld a whole subbasin.
+
+We also [removed one input at a time](results/ablation/ablation_results.csv). The largest drops in accuracy came from removing the graph for conductance and pH, the annual cycle for temperature, and water temperature for dissolved oxygen.
+
+### What if the site has no sensors?
+
+In a [second Colorado study](reports/hourly_smoothness_benchmark_analysis.pdf), we withheld all sensor readings at the test node. Stations sharing a node left the training set together. We compared 19 models on hourly records from 2020 to 2026. These tests measure how well we can reconstruct past conditions at a new location. Forecasting requires a separate test.
+
+The best conductance model used upstream connections. Its basin-wide R² was 0.335, but it beat the local average at only 9 of 25 sites. A model can capture differences between rivers and still miss hour-to-hour changes at a particular site.
+
+### Does the pattern hold in the Delaware River Basin?
+
+We refit RiverNets on daily Delaware data using the [spatial split from Smith et al. (2024)](https://pmc.ncbi.nlm.nih.gov/articles/PMC11500705/). Across 18,608 daily conductance observations at 53 held-out reaches, adding tributary sites and same-day sensor readings together [did not consistently reduce error](results/delaware/REPORT.md).
+
+In a [separate test on the training reaches](results/delaware/connectivity.csv), the conductance advantage over Ridge shrank from 0.184 R² points with one reach held out to 0.016 with a whole subbasin held out.
+
+## Getting started
+
+Explore the [Colorado](https://andrewc156.github.io/rivernets/#colorado/compressed) or [Chattahoochee](https://andrewc156.github.io/rivernets/#chattahoochee/compressed) on the interactive map. Switch to **Uncompressed** and zoom in to level 11 to see individual river cells. Switch back to **Compressed** to see which points the graph keeps.
+
+### Reproduce the Colorado conductance result
+
+Use Python 3.14 and Git LFS on macOS or Linux. The following commands skip the large rasters and fetch only the five Git LFS inputs needed for this run.
 
 ```sh
-PYTHON=../.venv/bin/python bash run_basin_comparison.sh
+GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/andrewc156/rivernets.git
+cd rivernets
+git lfs pull --include="graphs/colorado/master_compressed_river_graph.pkl"
+git lfs pull --include="data/benchmark_data/*_df.pkl,data/benchmark_data/effective_laplacians_clean.pkl"
+
+python3.14 -m venv .venv
+. .venv/bin/activate
+python -m pip install numpy==2.5.3 pandas==3.0.6 networkx==3.6.1 scikit-learn==1.9.1
+
+BENCHMARK_TARGETS="Specific conductance" \
+BENCHMARK_MODELS="Graph-Laplacian" \
+BENCHMARK_RESULTS_DIR=results/colorado-check \
+python water_quality_model_benchmark.py
 ```
 
-The driver starts all ten basin–target jobs together by default and divides the
-128-thread budget among them. In both arms, all eight models rerun nested
-leave-one-node-out validation with the main benchmark's feature and tuning grids. The upper arm uses
-the report's four subbasins above Lees Ferry, including the San Juan. Lower Colorado
-and Verde observations are excluded before creating the upper arm's folds.
+Check `results/colorado-check/benchmark_metrics.csv` against the [archived metrics](results/basin_comparison_graph_only/whole/benchmark_metrics.csv). For 144,980 hourly observations at 24 nodes, expect **R² of 0.385** and a root mean squared error (RMSE) of **348.0 µS/cm**.
 
-Run individual models across both basins and all five targets with these flags:
+<details>
+<summary>Run the Delaware comparison without Git LFS</summary>
+
+The [Delaware inputs](data/delaware/) come with the repository. From the repository root with the virtual environment active, run the graph and Ridge models and score them alongside the published predictions.
 
 ```sh
-PYTHON=../.venv/bin/python bash run_basin_comparison.sh --graph-only
-PYTHON=../.venv/bin/python CPU_BUDGET=64 bash run_basin_comparison.sh --gb-only
-PYTHON=../.venv/bin/python CPU_BUDGET=64 bash run_basin_comparison.sh --rf-only
+python -m pip install -r delaware/requirements.txt
+python -m delaware.run --workers 2 --out results/delaware-check
+python -m delaware.evaluate --graph-only --out results/delaware-check
 ```
 
-Use separate tmux sessions for the boosting and forest runs. With `CPU_BUDGET=64`
-per session, both can run together on the 128-thread server. A single session
-can use the default `CPU_BUDGET=128`. `THREADS` optionally caps threads per job.
-The model-only runs use the same nested validation and tuning grids and write to
-`results/basin_comparison_graph_only/`, `results/basin_comparison_gb_only/`, or
-`results/basin_comparison_rf_only/` by default.
+Compare `results/delaware-check/metrics.csv` with the matching rows in the [saved metrics](results/delaware/metrics.csv). The [Delaware guide](delaware/README.md) covers the full set of models, data sources, and spatial tests.
 
-Use `--without-trees` for the six remaining models (mean baseline, OLS, Ridge,
-Elastic Net, Spline GAM, and Graph-Laplacian). Its default output directory is
-`results/basin_comparison_without_trees/`. When starting all three groups
-together, split the CPU budget across their sessions. For example, give 44
-threads each to boosting and forest and 40 to the remaining models.
+</details>
 
-`results/basin_comparison/comparison.csv` gives the whole-basin score, the
-whole-basin fit scored on upper-basin rows, and the upper-basin fit scored on those
-same rows. `retraining_delta_r2` and `retraining_delta_rmse` compare the two fits
-on those matched rows. `upper_station_comparison.csv` gives per-node RMSE changes.
-Detailed benchmark outputs and per-target logs are in the same directory.
+## Testing
 
-Rerun the same command after a failed job to reuse completed targets. For a fresh
-run or after changing code, data or dependencies, pass a new output directory as
-the final argument, after the model flag if used.
+The [map notebook](Interactive_River_Network_Map_Toggle.ipynb) generates [index.html](index.html). The [CI workflow](.github/workflows/test-site.yml) runs [28 map tests](tests/test_index_html.py). Each research study has its own setup guide and tests.
 
-## Graph penalty experiments
+| Study | Setup | Command |
+| --- | --- | --- |
+| Hourly Colorado reconstruction | [Hourly guide](docs/hourly_smoothness_server.md) | `python -m pytest -q tests/test_hourly_smoothness*.py` |
+| Delaware River Basin | [Delaware guide](delaware/README.md) | `python -m pytest -q tests/test_delaware*.py` |
 
-From `making_the_graph` on the server, run these independent graph-only
-experiments in separate tmux sessions:
+<details>
+<summary>Check the map against its source graphs and test the browser controls</summary>
+
+Run the static checks in the Colorado environment above.
 
 ```sh
-tmux new -d -s graph-anchor '../.venv/bin/python run_graph_penalty_test.py anchor'
-tmux new -d -s graph-confluence '../.venv/bin/python run_graph_penalty_test.py confluence'
-tmux new -d -s graph-huber '../.venv/bin/python run_graph_penalty_test.py huber'
+git lfs pull --include="graphs/colorado/largest_river_component.pkl,graphs/colorado/master_compressed_river_graph.pkl"
+git lfs pull --include="graphs/chattahoochee/chattahoochee_[fs]*_2025.pkl"
+python -m pip install pytest
+python -m pytest -q tests/test_index_html.py -m "not browser"
 ```
 
-Each session can launch up to 42 single-threaded benchmark workers. Workers
-run different arms, targets, basins and splits concurrently. By default the
-three sessions queue 200 jobs across all five water-quality targets. They test
-both basins under station and subbasin holdout, with nested tuning in every
-fold. For a smaller run, append `--targets 'Specific conductance' pH` or
-specify another subset. Use `--workers` to change a session's CPU budget.
-
-- `anchor` compares the usual graph, two strengths of offset shrinkage, and
-  the same regression with offsets set to zero.
-- `confluence` compares the unweighted graph, drainage-area-weighted pairwise
-  smoothing, and the same weights with half the tributary-contrast penalty.
-  It uses the current network and records the shared Roaring Fork gauge
-  mapping for review.
-- `huber` compares the unweighted quadratic graph with two Huber thresholds
-  on the physical compressed reaches. Thresholds use the standard deviation
-  of training-node means, recalculated inside every fold.
-
-Each writes `comparison.csv`, `station_comparison.csv`, and individual logs
-under `results/graph_penalty_tests/<experiment>/`. The scores pair identical
-held-out rows and include a sensitivity check that removes Dolores near Cisco
-from scoring. Rerun the same command to reuse completed jobs. Use `--out` for
-a fresh directory after code or data changes.
-
-### Upper Basin excluding the San Juan
-
-Pass `--upper-minus-san-juan` before the model option to train and score only
-on the remaining Upper Basin nodes. The driver runs all five targets concurrently
-when the CPU budget permits. For example, run these from the project directory
-on the server, splitting its 128 threads across independent model groups:
+To include the browser tests, install Playwright and Chromium. These tests need an internet connection to load the map libraries.
 
 ```sh
-tmux new -d -s minus-sj-nontrees 'CPU_BUDGET=16 PYTHON=../.venv/bin/python bash run_basin_comparison.sh --upper-minus-san-juan --without-trees'
-tmux new -d -s minus-sj-gb 'CPU_BUDGET=56 PYTHON=../.venv/bin/python bash run_basin_comparison.sh --upper-minus-san-juan --gb-only'
-tmux new -d -s minus-sj-rf 'CPU_BUDGET=56 PYTHON=../.venv/bin/python bash run_basin_comparison.sh --upper-minus-san-juan --rf-only'
+python -m pip install playwright
+python -m playwright install chromium
+python -m pytest -q -rs tests/test_index_html.py
 ```
 
-Each group writes a separate results directory ending in `_upper_minus_san_juan`.
-When the corresponding Upper Basin benchmark is present, the driver also compares
-the two fits on identical retained observations in `comparison.csv`.
+</details>
 
-### Upper Basin specific conductance experiments
+## Project structure
 
-After pulling the repository, run both sessions from `making_the_graph`:
+```text
+rivernets/
+├── water_quality_model_benchmark.py  Original Colorado models and validation
+├── hourly_smoothness/                Models for sites with no local sensors
+├── configs/                          Short and full hourly runs
+├── delaware/                         Daily data preparation, fitting, and scoring
+├── data/                             USGS records, terrain, and model inputs
+├── graphs/                           Colorado and Chattahoochee networks
+├── results/                          Predictions, scores, and tuning choices
+├── reports/                          Research reports and figures
+├── Analytics_day/                    Fall 2026 poster and source files
+├── docs/                             Hourly benchmark setup and validation
+├── tests/                            Model, data, and interactive map checks
+└── index.html                        Published river map
+```
+
+The notebooks at the repository root cover [USGS data collection](USGS_Continuous_Water_Quality_Download.ipynb), [cleaning](USGS_Data_Cleaning.ipynb), and [graph construction](best_compressed_graph.ipynb).
+
+## More experiments
+
+The [server guide](docs/hourly_smoothness_server.md) covers data, memory limits, and checkpoints for the 19-model study. See the [short validation run](docs/hourly_smoothness_validation.md) and [full results](reports/hourly_smoothness_benchmark_analysis.pdf).
+
+The commands below use the original Colorado benchmark. Run them from the repository root after the conductance example. Adjust the worker counts to fit your machine. To resume an interrupted run, repeat its command. Choose a fresh output directory after changing the data, code, or settings.
+
+<details>
+<summary>Does training on the Upper Basin improve predictions there?</summary>
+
+We [compared the basin fits](reports/Dec_10_meeting_notes.pdf) on the same 21 Upper Basin sites. Restricting training to the Upper Basin raised conductance R² from 0.425 to 0.452. The Upper Basin includes the San Juan and excludes the Lower Colorado and Verde. A third fit leaves out the San Juan too.
 
 ```sh
-tmux new -d -s sc-flow '../.venv/bin/python run_sc_experiment.py discharge --cpus 64'
-tmux new -d -s sc-rock '../.venv/bin/python run_sc_experiment.py geology --cpus 64'
+CPU_BUDGET=8 bash run_basin_comparison.sh results/basin-check
+CPU_BUDGET=8 bash run_basin_comparison.sh --upper-minus-san-juan results/minus-sj-check
+python compare_basin_runs.py results/basin-check/upper \
+  results/minus-sj-check/upper_minus_san_juan --out-dir results/minus-sj-check
 ```
 
-Both runs use the Upper Basin including the San Juan, nested one-node holdouts,
-and equal node weights. The CPU budgets are ceilings. Arms and inner validation
-folds run concurrently, with single-threaded linear algebra. Each arm has
-its own run.log, predictions, tuning choices and completion marker under
-`results/sc_experiments/<experiment>/<arm>/`. A rerun skips completed arms.
+Both runs fit eight models across all five targets. To restrict the first run, use `--graph-only`, `--gb-only`, `--rf-only`, or `--without-trees` before the output path. For the San Juan comparison, use the same models in both runs. The driver also checks for an archived Upper Basin fit for that model group. If present, fetch its metrics and predictions with Git LFS before running the second command.
 
-* **Discharge** compares no discharge, a required shared discharge slope, and
-  a shared slope with optional graph-smoothed node deviations selected in inner
-  validation. All three use the same 18 flow-gauged nodes and hours with positive
-  discharge. The predictor is log discharge minus the site's mean log discharge
-  over its available record. This is a retrospective ungauged-chemistry test
-  with measured flow available at the prediction site.
-* **Geology** uses the full 21-node conductance sample. The comparison arm can
-  select the original graph or a geology-adjusted version by inner validation.
-  On effective monitoring-node links after basin reduction, multiply link weight
-  by `0.5 + 0.5 * exp(-0.5 * d2)`, where d2 is the mean squared difference in
-  rock sulfur and calcium oxide standardized across eligible graph nodes.
-  Restore the original Laplacian trace before tuning. Only known static
-  watershed attributes enter these weights.
+The driver defaults to 128 threads. `CPU_BUDGET` sets the total and `THREADS` caps each job. Set `PYTHON` to select a different interpreter. In `comparison.csv`, inspect `retraining_delta_r2` and `retraining_delta_rmse` for changes on identical observations. See `upper_station_comparison.csv` for each node.
 
-Each experiment writes `metrics.csv` (pooled NSE, within-station NSE, original
-KGE, RMSE and predicted-minus-observed bias) and `station_metrics.csv`. The
-Dolores sensitivity excludes that site only during scoring. Compare arms within
-an experiment because discharge availability changes the evaluation sample.
+</details>
 
-### Fixed conductance correction and 24-hour discharge change
+<details>
+<summary>How strongly should neighboring sites influence each other?</summary>
 
-From `making_the_graph` on the server, one session runs both Upper Basin
-specific conductance experiments. It reuses the three completed fits from
-`results/sc_experiments` and trains the two new lag arms concurrently.
+The [graph penalty experiments](run_graph_penalty_test.py) compare changes to the local adjustments under both single-node and whole-subbasin holdouts. Each comparison uses the same observations and includes a check that excludes Dolores near Cisco from scoring.
 
 ```sh
-git pull --ff-only origin main
-tmux new-session -d -s sc-flow24 '../.venv/bin/python -u run_sc_flow_followup.py --cpus 128 > sc_flow24_driver.log 2>&1'
+git lfs pull --include="data/colorado/master_wq_station_table.csv,data/pollution/station_comids.csv"
+git lfs pull --include="graphs/colorado/master_compressed_river_graph_merit.pkl"
+python run_graph_penalty_test.py anchor --workers 8 --out results/check-anchor
+python run_graph_penalty_test.py confluence --workers 8 --out results/check-confluence
+python run_graph_penalty_test.py huber --workers 8 --out results/check-huber
 ```
 
-1. Start with the full-data graph prediction. On flow-covered hours add the
-   varying-slope discharge prediction minus its flow-matched, no-discharge
-   control. The coefficient of this correction is fixed at one. With no flow
-   prediction available, retain the full-data graph prediction.
-2. Refit the varying-slope model twice on hours with positive flow at the same
-   station at both t and t−24 hours (UTC). Both arms require the current
-   discharge anomaly. Only the treatment includes one shared coefficient for
-   log(Q at t) minus log(Q at t−24 h). For the full-coverage prediction, add
-   the difference between these two matched fits to the first correction.
-   Missing lag predictions give a zero second correction.
-
-The 128 CPUs are a shared ceiling across fits, inner validation folds and graph
-weightings. To monitor a fit, use
-`tail -f results/sc_flow_followup/retrospective/parts/lag_change/run.log`.
-Rerunning the command reuses completed fits. To reproduce just the archived
-fixed-correction result without fitting, run
-`../.venv/bin/python run_sc_flow_followup.py --fixed-only`.
-
-The main outputs are in `results/sc_flow_followup/retrospective/comparison/`.
-Read `metrics.csv` for equal-node-weighted R²/NSE, within-station NSE, original
-KGE, RMSE and signed bias. Compare `full_graph`, `flow_corrected` and
-`flow_plus_change` on the same `all` rows. The `lag_covered` subset also has
-`lag_control` and `lag_change` for the direct 24-hour predictor comparison.
-`station_metrics.csv` gives station errors and `predictions.pkl` contains the
-held-out predictions, folds, coverage flags and corrections for each row.
-
-For a temporal sensitivity check, run the same script with
-`--cutoff 2026-01-01`. This refits all five components, trains on earlier hours
-at the other nodes, and scores the held-out node on or after the cutoff.
-Discharge reference levels use strictly pre-cutoff flow records. Output goes
-to `results/sc_flow_followup/from_2026-01-01/comparison/`. The January 2026
-period has been examined previously; independent confirmation requires a
-period or set of stations untouched during development.
-
-### Upper Basin graph experiments for temperature, pH, dissolved oxygen and turbidity
-
-From `making_the_graph` on the server, one tmux session launches all 16 fits.
-The driver shares 128 CPU workers among the fits and their inner validation folds.
-Every fit uses the Graph-Laplacian model, the Upper Colorado Basin including the
-San Juan, and nested leave-one-node-out validation. The inputs are already in
-the repository.
-
-```sh
-git pull --ff-only origin main
-tmux new-session -d -s upper-targets '../.venv/bin/python -u run_graph_target_experiments.py all --cpus 128 > upper_targets_driver.log 2>&1'
-tail -f upper_targets_driver.log
-```
-
-To manage the four targets in separate sessions, use this launch command instead.
-
-```sh
-for target in temperature ph oxygen turbidity; do
-    tmux new-session -d -s "upper-$target" "../.venv/bin/python -u run_graph_target_experiments.py $target --cpus 32 > upper_${target}_driver.log 2>&1"
-done
-```
-
-| Target | Comparison |
+| Experiment | What changes |
 | --- | --- |
-| Water temperature | Compare the baseline, current and trailing air temperature (24, 72 and 168 hours), downstream dam influence and its seasonal terms, both sets of predictors together, and an additional downstream response to recent warming. The latter multiplies dam influence by the 24-hour minus 168-hour mean air temperature. |
-| pH | Two paired comparisons. The first tests same-hour pH anomalies from up to three nearby reporting stations. Donor histories use strictly earlier readings, and each inner and outer validation station is excluded from its training donor pool. Hours without donors get a zero anomaly. The second tests the local water temperature minus its trailing 24-hour mean. Each pair has its own matched control. |
-| Dissolved oxygen | On the same station-hours, compare direct concentration prediction, adding estimated oxygen saturation and the local temperature deviation as predictors, and predicting the departure from saturation with the temperature deviation. The departure model adds saturation back before scoring in mg/L. |
-| Turbidity | Compare a graph with seasonal coefficients on the full sample, then refit it on conductance-covered hours for comparison with two runoff models. The runoff terms measure how far conductance fell relative to its trailing seven-day median and its value six hours earlier. The second runoff model allows both responses to vary by season. |
+| [Anchor](results/graph_penalty_tests/anchor/) | Shrink the adjustments toward zero or remove them entirely. |
+| [Confluence](results/graph_penalty_tests/confluence/) | Weight tributaries by drainage area and test a weaker penalty on differences between incoming branches. |
+| [Huber](results/graph_penalty_tests/huber/) | Allow larger jumps along a reach by switching from a quadratic to a linear cost above a fitted threshold. |
 
-Results are written under `results/upper_graph_target_experiments/full/`. Each
-target gets a `metrics.csv` with equal-station-weighted R²/NSE, change in R²
-from its matched control, within-station NSE, RMSE, and predicted-minus-observed
-bias. Open `station_metrics.csv` for errors by station. Each fit writes progress
-to `<target>/<arm>/run.log`. This command follows the pH donor fit.
+Use `--targets "Specific conductance" pH` to restrict a run. Read `comparison.csv` for the overall scores and `station_comparison.csv` for individual nodes.
 
-```sh
-tail -f results/upper_graph_target_experiments/full/ph/live_donors/run.log
-```
+</details>
 
-`turbidity/event_metrics.csv` scores ordinary and peak hours separately, using
-the equal-station-weighted 90th percentile of each outer training fold as its
-peak threshold. It reports both raw and zero-clipped predictions for all stations
-and with the short Four Corners and Shiprock records excluded from scoring.
+<details>
+<summary>Do discharge and geology help predict Upper Basin conductance?</summary>
 
-Rerun the launch command after an interruption to reuse completed fits. After
-four separate sessions finish, run
-`../.venv/bin/python run_graph_target_experiments.py all --cpus 128` to collect
-the combined `metrics.csv` from those fits. Add `--smoke` for a reduced-grid
-check in a separate output directory.
-
-### Daily water-quality experiment
-
-From `making_the_graph` on the server, start one session for all five targets and
-all three training regions (whole basin, Upper Basin, and Upper Basin excluding the
-San Juan). The 15 independent Graph-Laplacian fits share 128 workers across targets,
-basins, and inner validation folds.
+The [discharge test](results/sc_experiments/discharge/) compares a model without flow, a shared response to flow, and a response that can vary along the network. All three fits use the same 18 nodes and hours with positive flow. The [geology test](results/sc_experiments/geology/) uses 21 nodes and allows weaker links between watersheds with different rock chemistry.
 
 ```sh
-git pull --ff-only origin main
-tmux new-session -d -s daily-graph '../.venv/bin/python -u run_daily_graph_experiment.py --cpus 128 > daily_graph.log 2>&1'
-tail -f daily_graph.log
+git lfs pull --include="data/usgs/usgs_all_stations_hourly.csv,data/benchmark_data/upstream_attributes.csv"
+git lfs pull --include="results/sc_experiments/*/baseline/specific_conductance_predictions.pkl"
+git lfs pull --include="results/sc_experiments/discharge/varying_slope/specific_conductance_predictions.pkl"
+python run_sc_experiment.py discharge --cpus 8 --out results/sc-check
+python run_sc_experiment.py geology --cpus 8 --out results/sc-check
+python run_sc_flow_followup.py --cpus 8 --out results/flow-check
 ```
 
-Each station-day is the arithmetic mean over the eligible hours of a UTC calendar
-day. The default requires at least 18 distinct hours with observations for the
-target and its benchmark inputs. Use `--min-hours 24` for complete days. Both
-methods are evaluated on the same stations, dates and observed daily means.
+The [flow follow-up](results/sc_flow_followup/retrospective/comparison/) reuses three archived fits. Wherever discharge is available, it adds the difference between the flow model and its matched control. This raised conductance R² from 0.452 to 0.478 across all 21 sites. Adding a second correction for the 24-hour change in log discharge lowered R² to 0.406. Missing corrections leave the previous estimate unchanged.
 
-- `hourly_averaged` averages the archived, held-out predictions from the hourly
-  graph model over the same hours as the daily observations. To calculate this
-  comparison immediately, run `../.venv/bin/python run_daily_graph_experiment.py --hourly-only`.
-- `daily_refit` fits and tunes the graph directly on daily target and predictor
-  means using nested leave-one-node-out validation. The daily model keeps
-  seasonal harmonics and omits hour-of-day harmonics and their interactions.
+Use `--fixed-only` to score the first correction without refitting. Use `--cutoff 2026-01-01` to refit on earlier observations at other nodes and score later hours at the held-out node. This date was examined during development. The cutoff run is a sensitivity check.
 
-The full run writes to `results/daily_graph/min18/full/`. Rerunning the same
-command reuses completed fits. Logs are under `fits/<basin>/<target>/run.log`.
-Use `--basin upper --target sc` for a single experiment. Filtered runs, coverage
-thresholds, the `--hourly-only` option and the reduced-grid `--smoke` check
-have separate output folders.
+Compare `full_graph`, `flow_corrected`, and `flow_plus_change` on the `all` rows of `retrospective/comparison/metrics.csv`. Use `lag_covered` to compare `lag_control` with `lag_change`. The same directory contains `station_metrics.csv` and `predictions.pkl`.
 
-| File | Contents |
+</details>
+
+<details>
+<summary>Which other measurements help in the Upper Basin?</summary>
+
+The [target experiments](run_graph_target_experiments.py) use the Upper Basin including the San Juan. Each comparison uses the same station-hours as its control.
+
+```sh
+git lfs pull --include="data/benchmark_data/airtemp_features.pkl,data/benchmark_data/tailwater_features.csv"
+git lfs pull --include="data/benchmark_data/runoff_features.pkl"
+python run_graph_target_experiments.py all --cpus 8 --out results/targets-check
+```
+
+| Target argument | Predictors under study |
 | --- | --- |
-| `metrics.csv` | Daily NSE, original KGE (2009), R² and RMSE for each method, target and training basin, scored on that basin’s eligible stations. Each station contributes equal weight and `days` counts station-days. |
-| `common_station_metrics.csv` | The same metrics for all three fits on identical retained station-days outside the San Juan. Written when all basins are selected. |
-| `station_metrics.csv` | Scores for individual stations, with equal weight per eligible day. |
-| `daily_predictions.csv.gz` | Station, UTC date, contributing hour count, observed daily mean and the predicted daily means. |
+| `temperature` | Air temperature over the past 24, 72, and 168 hours, dam influence, and recent warming downstream of dams |
+| `ph` | Same-hour pH changes at nearby stations or the local water temperature relative to its previous 24 hours |
+| `oxygen` | Estimated oxygen saturation and temperature deviations, including a model that predicts the difference from saturation |
+| `turbidity` | Conductance drops relative to the previous seven days and six hours earlier, with or without seasonal effects |
 
-Here R² and NSE both equal one minus squared prediction error divided by squared
-deviation from the weighted observed mean, so their values coincide. RMSE
-retains the target’s units. Original KGE combines correlation (`r`), the
-predicted-to-observed standard-deviation ratio (`alpha`), and the mean ratio
-(`beta`). The CSV leaves mathematically undefined scores blank, for example
-station NSE when the observed series is constant. Temperature uses °C and pH
-uses the reported pH scale, so keep those scales fixed when comparing KGE.
-[NSE and KGE definitions](https://hess.copernicus.org/articles/23/4323/2019/)
+Replace `all` with one target or add `--smoke` for a smaller tuning grid. The full run writes `full/metrics.csv` under the output directory. Each target has its own scores and `station_metrics.csv`. The turbidity report in `full/turbidity/event_metrics.csv` separates peaks using the 90th percentile of each training fold.
+
+</details>
+
+<details>
+<summary>Should we average hourly predictions or fit daily means directly?</summary>
+
+The [daily experiment](run_daily_graph_experiment.py) compares both methods on the same stations, dates, and hours. Each UTC day needs at least 18 observed hours by default. Across 6,020 Colorado station-days, averaging hourly conductance predictions gave R² of 0.390. Fitting daily means directly gave 0.388.
+
+```sh
+git lfs pull --include="results/basin_comparison_graph_only/*/*_predictions.pkl" --exclude="**/benchmark_predictions.pkl"
+git lfs pull --include="results/basin_comparison_without_trees_upper_minus_san_juan/*/*_predictions.pkl" --exclude="**/benchmark_predictions.pkl"
+python run_daily_graph_experiment.py --cpus 8 --out results/daily-check
+```
+
+Use `--min-hours 24` for complete days, `--hourly-only` to average archived predictions without refitting, or `--basin upper --target sc` for Upper Basin conductance alone. The `--smoke` option reduces the tuning grid.
+
+The [archived daily results](results/daily_graph/min18/full/) include `metrics.csv` for each basin, `common_station_metrics.csv` for identical station-days outside the San Juan, `station_metrics.csv` for individual stations, and `daily_predictions.csv.gz` for each daily estimate.
+
+Here R² and Nash–Sutcliffe efficiency (NSE) use the same weighted mean and squared errors, so they coincide. RMSE retains the measurement's units. The [Kling–Gupta efficiency](https://hess.copernicus.org/articles/23/4323/2019/) combines correlation with the ratios of predicted to observed means and standard deviations.
+
+</details>
